@@ -22,10 +22,16 @@ export const chatService = {
     message: string,
     history: Array<{ role: 'user' | 'assistant'; content: string }> = []
   ): Promise<ChatApiResponse> {
-    const res: any = await apiClient.post('/chat', {
-      message,
-      history,
-    });
+    // AI replies can take longer than ordinary API calls; the server falls back to a
+    // rule-based answer after ~12s, so 30s leaves room without hanging the chat.
+    const res: any = await apiClient.post(
+      '/chat',
+      {
+        message,
+        history,
+      },
+      { timeout: 30000 }
+    );
 
     return {
       reply: res.reply || res.data?.reply || '',

@@ -3,8 +3,8 @@
   background-color: #123C22;
   background: linear-gradient(180deg, #164627 0%, #0F331C 100%);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 3.75rem;
-  padding-bottom: 1.5rem;
+  padding-top: 1.75rem;
+  padding-bottom: 0.9rem;
   margin-top: auto;
   color: #E2ECE5;
   font-family: inherit;
@@ -19,14 +19,14 @@
 .AgriEra-footer-grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr 1fr 1.1fr 1fr 1.5fr;
-  gap: 2.25rem;
-  padding-bottom: 3.25rem;
+  gap: 1.75rem;
+  padding-bottom: 1.35rem;
 }
 
 @media (max-width: 1100px) {
   .AgriEra-footer-grid {
     grid-template-columns: repeat(3, 1fr);
-    gap: 2rem;
+    gap: 1.5rem;
   }
 }
 
@@ -112,7 +112,7 @@
 .AgriEra-brand-col {
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 0.65rem;
 }
 
 .AgriEra-brand-logo {
@@ -160,8 +160,8 @@
 .AgriEra-social-links {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.25rem;
+  gap: 0.6rem;
+  margin-top: 0.1rem;
 }
 
 .AgriEra-social-icon {
@@ -188,7 +188,7 @@
   font-size: 1.05rem;
   font-weight: 700;
   color: #ffffff;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.7rem;
   letter-spacing: -0.01em;
 }
 
@@ -198,7 +198,7 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.42rem;
 }
 
 .AgriEra-footer-link {
@@ -221,7 +221,7 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.95rem;
+  gap: 0.55rem;
 }
 
 .AgriEra-contact-item {
@@ -252,7 +252,7 @@
 /* Bottom Bar */
 .AgriEra-footer-bottom-bar {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: 1.35rem;
+  padding-top: 0.85rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -288,6 +288,34 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
 
+
+.AgriEra-card-badge {
+  min-width: 44px;
+  padding-inline: 0.45rem;
+}
+
+.AgriEra-card-visa {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: #1A1F71;
+  line-height: 1;
+}
+
+.AgriEra-card-rupay {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 900;
+  font-style: italic;
+  color: #097A44;
+  line-height: 1;
+}
+
+.AgriEra-card-rupay span {
+  color: #F47920;
+}
 
 .AgriEra-razorpay-badge {
   gap: 0.35rem;
@@ -550,9 +578,42 @@
     padding: .1rem .22rem;
   }
 }
-/* Mobile/tablet: keep copyright, payment icons and contact details above the fixed bottom nav */
+/* Mobile/tablet: keep copyright, payment icons and contact details above the fixed bottom nav
+   and the floating chat / WhatsApp / scroll-to-top buttons that sit just above it (P2-131) */
 @media (max-width: 980px) {
   .AgriEra-footer {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: calc(138px + env(safe-area-inset-bottom)) !important;
   }
+}
+
+/* Phone: the WhatsApp and chat buttons are stacked above the badges' corner */
+@media (max-width: 680px) {
+  .AgriEra-footer {
+    padding-bottom: calc(176px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Tablet: one row is too narrow for copyright, credit and badges, so let the badges wrap */
+@media (min-width: 681px) and (max-width: 980px) {
+  .AgriEra-footer-bottom-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem 1.25rem;
+  }
+  .AgriEra-copyright { flex: 0 1 auto; }
+  .AgriEra-payment-badges { flex: 1 0 100%; justify-content: center; }
+}
+
+/* Desktop: keep the card badges clear of the floating chat button in the bottom-right corner (P2-131) */
+@media (min-width: 981px) {
+  .AgriEra-footer-bottom-bar {
+    padding-right: clamp(0px, calc(152px - (100vw - 1280px) / 2), 152px);
+  }
+}
+
+/* Compact card-network badges on tablets and phones */
+@media (max-width: 980px) {
+  .AgriEra-card-badge { min-width: 30px; }
+  .AgriEra-card-visa { font-size: 0.62rem; }
+  .AgriEra-card-rupay { font-size: 0.58rem; }
 }

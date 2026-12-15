@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin } from 'lucide-react';
 import farmerLogo from '../../assets/AgriEra-logo-optimized1.png';
 import { useCategories } from '../../hooks/useCategories';
+import { OFFICIAL_SOCIAL_LINKS } from '../../utils/socialLinks';
+import { WhatsAppIcon } from './WhatsAppIcon';
 import './Footer.css';
 
 const formatCategoryName = (name: string) => {
@@ -55,32 +57,38 @@ export const Footer: React.FC = () => {
             {/* Social Icons */}
             <div className="AgriEra-social-links">
               {/* Facebook */}
-              <a href="https://facebook.com" target="_blank" rel="noreferrer" className="AgriEra-social-icon" aria-label="Facebook">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
-                </svg>
-              </a>
+              {OFFICIAL_SOCIAL_LINKS.facebook && (
+                <a href={OFFICIAL_SOCIAL_LINKS.facebook} target="_blank" rel="noreferrer" className="AgriEra-social-icon" aria-label="Facebook">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                  </svg>
+                </a>
+              )}
               {/* Instagram */}
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="AgriEra-social-icon" aria-label="Instagram">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
-                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
-                </svg>
-              </a>
+              {OFFICIAL_SOCIAL_LINKS.instagram && (
+                <a href={OFFICIAL_SOCIAL_LINKS.instagram} target="_blank" rel="noreferrer" className="AgriEra-social-icon" aria-label="Instagram">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                  </svg>
+                </a>
+              )}
               {/* YouTube */}
-              <a href={import.meta.env.VITE_YOUTUBE_URL || 'https://youtube.com'} target="_blank" rel="noreferrer" className="AgriEra-social-icon" aria-label="YouTube">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/>
-                  <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#123C22"/>
-                </svg>
-              </a>
+              {OFFICIAL_SOCIAL_LINKS.youtube && (
+                <a href={OFFICIAL_SOCIAL_LINKS.youtube} target="_blank" rel="noreferrer" className="AgriEra-social-icon" aria-label="YouTube">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/>
+                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#123C22"/>
+                  </svg>
+                </a>
+              )}
               {/* WhatsApp */}
-              <a href="https://whatsapp.com" target="_blank" rel="noreferrer" className="AgriEra-social-icon" aria-label="WhatsApp">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                </svg>
-              </a>
+              {OFFICIAL_SOCIAL_LINKS.whatsapp && (
+                <a href={OFFICIAL_SOCIAL_LINKS.whatsapp} target="_blank" rel="noreferrer" className="AgriEra-social-icon" aria-label="WhatsApp">
+                  <WhatsAppIcon size={18} />
+                </a>
+              )}
             </div>
           </div>
 
@@ -175,14 +183,22 @@ export const Footer: React.FC = () => {
           </p>
 
           <p className="AgriEra-footer-credit">
-            Crafted and Maintained by <a href="https://ikasleinnovations.com/" target="_blank" rel="noopener noreferrer">Ikasle Business Group</a>
+            Crafted and Maintained by <a href="https://www.ikasletechnologies.com/" target="_blank" rel="noopener noreferrer">IKASLE TECHNOLOGYS</a>
           </p>
-          <div className="AgriEra-payment-badges" aria-label="Accepted payment gateway">
-            <div className="AgriEra-payment-badge AgriEra-razorpay-badge" title="Razorpay">
-              <svg width="18" height="20" viewBox="0 0 18 20" fill="none" aria-hidden="true">
-                <path d="M10.3 1L3 12.1H8.2L5.4 19L15 7H9.5L12.7 1H10.3Z" fill="#3395FF" />
+          {/* Only the debit card networks that are supported (P2-131) */}
+          <div className="AgriEra-payment-badges" aria-label="Accepted debit cards: Visa, Mastercard and RuPay">
+            <div className="AgriEra-payment-badge AgriEra-card-badge" title="Visa" role="img" aria-label="Visa">
+              <span className="AgriEra-card-visa">VISA</span>
+            </div>
+            <div className="AgriEra-payment-badge AgriEra-card-badge" title="Mastercard" role="img" aria-label="Mastercard">
+              <svg width="30" height="18" viewBox="0 0 30 18" aria-hidden="true">
+                <circle cx="11" cy="9" r="8" fill="#EB001B" />
+                <circle cx="19" cy="9" r="8" fill="#F79E1B" />
+                <path d="M15 2.6a8 8 0 0 1 0 12.8 8 8 0 0 1 0-12.8z" fill="#FF5F00" />
               </svg>
-              <span>Razorpay</span>
+            </div>
+            <div className="AgriEra-payment-badge AgriEra-card-badge" title="RuPay" role="img" aria-label="RuPay">
+              <span className="AgriEra-card-rupay">Ru<span>Pay</span></span>
             </div>
           </div>
         </div>

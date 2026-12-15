@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { contactService } from '../../services/contact.service';
+import { bulkEnquiryService } from '../../services/bulkEnquiry.service';
 import { useUIStore } from '../../store/uiStore';
 import './BulkOrderForm.css';
 
@@ -16,13 +16,15 @@ export const BulkOrderForm: React.FC<Props> = ({ product, packSize, sku, user })
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [form, setForm] = useState({
+  const [submittedReference, setSubmittedReference] = useState('');
+  const emptyForm = () => ({
     name: user?.name || '',
-    phone: user?.phone || '',
+    phone: (user?.phone || '').replace(/^\+91/, ''),
     quantity: 100,
     location: '',
     notes: '',
   });
+  const [form, setForm] = useState(emptyForm);
 
   const [errors, setErrors] = useState<Partial<Record<'name' | 'phone' | 'quantity' | 'location', string>>>({});
 
@@ -31,7 +33,7 @@ export const BulkOrderForm: React.FC<Props> = ({ product, packSize, sku, user })
     setForm((current) => ({
       ...current,
       name: current.name || user.name || '',
-      phone: current.phone || user.phone || '',
+      phone: current.phone || (user.phone || '').replace(/^\+91/, ''),
     }));
   }, [user?.name, user?.phone]);
 
@@ -64,29 +66,42 @@ export const BulkOrderForm: React.FC<Props> = ({ product, packSize, sku, user })
     return Object.keys(next).length === 0;
   };
 
+  /** Start a fresh enquiry: clears the success message and the previous answers (P2-136). */
+  const resetForm = () => {
+    setSubmitted(false);
+    setSubmittedReference('');
+    setErrors({});
+    setForm(emptyForm());
+  };
+
+  const toggleOpen = () => {
+    if (open && submitted) resetForm();
+    setOpen((current) => !current);
+  };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
     try {
-      const bulkEmail = user?.email || `${form.phone.trim()}@bulk.agriera.in`;
-      await contactService.submitContact({
+      // The success message is shown only after the server confirms the enquiry is saved (P2-137).
+      const response = await bulkEnquiryService.create({
+        productId: product.id,
+        productTitle: product.title,
+        productSlug: product.slug,
+        sku,
+        packSize,
+        quantity: form.quantity,
         name: form.name.trim(),
-        email: bulkEmail,
         phone: form.phone.trim(),
-        subject: `Bulk order enquiry: ${product.title}`,
-        message: JSON.stringify({
-          type: 'BULK_ORDER',
-          productId: product.id,
-          productTitle: product.title,
-          productSlug: product.slug,
-          sku,
-          packSize,
-          requiredQuantity: form.quantity,
-          location: form.location.trim(),
-          notes: form.notes.trim(),
-        }),
+        email: user?.email || undefined,
+        location: form.location.trim(),
+        notes: form.notes.trim() || undefined,
       });
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Could not save the bulk order request. Please try again.');
+      }
+      setSubmittedReference(response.data.reference);
       setSubmitted(true);
       addToast({ type: 'success', message: 'Bulk order request sent. Our team will contact you soon.' });
     } catch (error: any) {
@@ -101,7 +116,7 @@ export const BulkOrderForm: React.FC<Props> = ({ product, packSize, sku, user })
       <button
         type="button"
         className="pdp-bulk-toggle"
-        onClick={() => setOpen((current) => !current)}
+        onClick={toggleOpen}
         aria-expanded={open}
         aria-controls="pdp-bulk-dropdown"
       >
@@ -123,7 +138,13 @@ export const BulkOrderForm: React.FC<Props> = ({ product, packSize, sku, user })
             <div className="pdp-bulk-success">
               <div>
                 <strong>Request received successfully!</strong>
-                <span>Our sales team will contact you within 24 hours with custom bulk pricing.</span>
+                <span>
+                  {submittedReference ? `Reference: ${submittedReference}. ` : ''}
+                  Our sales team will contact you within 24 hours with custom bulk pricing.
+                </span>
+                <button type="button" className="pdp-bulk-submit-btn" style={{ marginTop: '0.75rem', justifySelf: 'start' }} onClick={resetForm}>
+                  Submit another enquiry
+                </button>
               </div>
             </div>
           ) : (

@@ -145,7 +145,11 @@ export const HomeOurProducts: React.FC = () => {
                     <div className="agriflow-product-info">
                       <div className="agriflow-product-meta">
                         <span>{item.subcategory?.name || item.category?.name || 'Farm Product'}</span>
-                        <span><Star size={14} fill="currentColor" /> {(item.rating || 0).toFixed(1)}</span>
+                        {Number(item.numReviews) > 0 && Number(item.rating) > 0 ? (
+                          <span title={`${Number(item.rating).toFixed(1)} out of 5 (${item.numReviews} reviews)`}><Star size={14} fill="currentColor" /> {Number(item.rating).toFixed(1)} ({item.numReviews})</span>
+                        ) : (
+                          <span>No Reviews Yet</span>
+                        )}
                       </div>
                       <h3 className="agriflow-product-name">{item.title}</h3>
                       <div className="agriflow-product-price">

@@ -8,6 +8,7 @@ import { AuthModal } from './components/auth/AuthModal';
 import { ToastContainer } from './components/common/Toast';
 import { ChatWidget } from './components/chat/ChatWidget';
 import { ScrollToTop } from './components/common/ScrollToTop';
+import { ScrollProgressButton } from './components/common/ScrollProgressButton';
 import { ValidationModalHost } from './components/common/ValidationModal';
 import { PageLoader } from './components/common/PageLoader';
 import { useThemeStore } from './store/themeStore';
@@ -214,6 +215,7 @@ const AppContent: React.FC = () => {
       <CartDrawer />
       <AuthModal />
       <ToastContainer />
+      {!hideNavAndFooter && <ScrollProgressButton />}
       {!isAdminPage && !isAuthPage && !isCheckoutFlow && <ChatWidget />}
     </div>
   );

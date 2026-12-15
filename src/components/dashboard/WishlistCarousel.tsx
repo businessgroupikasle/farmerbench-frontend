@@ -98,8 +98,8 @@ export const WishlistCarousel: React.FC<WishlistCarouselProps> = ({
           {wishlistItems.map((item: any) => {
             const imgUrl =
               item.images?.[0] || item.imageUrl || '';
-            const rating = item.rating || 5;
-            const reviews = item.numReviews || 0;
+            const reviews = Number(item.numReviews) || 0;
+            const rating = reviews > 0 ? Number(item.rating) || 0 : 0;
             const inStock = (item.stock ?? 1) > 0;
 
             return (
@@ -139,10 +139,14 @@ export const WishlistCarousel: React.FC<WishlistCarouselProps> = ({
                 </span>
 
                 <div className="fb-rating-stars-mini">
-                  <Star size={12} fill="#f59e0b" color="#f59e0b" />
-                  <span>{rating.toFixed(1)}</span>
-                  {reviews > 0 && (
-                    <span style={{ color: '#94a3b8', fontWeight: 500 }}>({reviews})</span>
+                  {reviews > 0 && rating > 0 ? (
+                    <>
+                      <Star size={12} fill="#f59e0b" color="#f59e0b" />
+                      <span>{rating.toFixed(1)}</span>
+                      <span style={{ color: '#94a3b8', fontWeight: 500 }}>({reviews})</span>
+                    </>
+                  ) : (
+                    <span style={{ color: '#94a3b8', fontWeight: 500 }}>No Reviews Yet</span>
                   )}
                 </div>
 

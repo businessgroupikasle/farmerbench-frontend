@@ -248,6 +248,9 @@ export const Navbar: React.FC = () => {
                     <Link to="/dashboard" onClick={() => setIsUserMenuOpen(false)} className="agriflow-user-menu-item">
                       <LayoutDashboard size={15} /> Dashboard
                     </Link>
+                    <Link to="/dashboard?tab=profile" onClick={() => setIsUserMenuOpen(false)} className="agriflow-user-menu-item">
+                      <UserIcon size={15} /> My Profile
+                    </Link>
                     <Link to="/dashboard?tab=orders" onClick={() => setIsUserMenuOpen(false)} className="agriflow-user-menu-item">
                       <PackageCheck size={15} /> My Orders
                     </Link>
@@ -267,11 +270,27 @@ export const Navbar: React.FC = () => {
                       className="agriflow-user-menu-item"
                       style={{ background: 'transparent', border: 'none', color: '#DC2626', borderTop: '1px solid #E2E8F0', marginTop: '0.25rem', paddingTop: '0.6rem', width: '100%', cursor: 'pointer' }}
                     >
-                      <LogOut size={15} /> Sign Out
+                      <LogOut size={15} /> Logout
                     </button>
                   </div>
                 )}
               </div>
+
+              {/* Always-visible Logout for signed-in users (P2-140) */}
+              {isAuthenticated && user && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsUserMenuOpen(false);
+                    setIsLogoutModalOpen(true);
+                  }}
+                  className="agriflow-logout-btn"
+                  title="Logout"
+                  aria-label="Logout"
+                >
+                  <LogOut size={17} />
+                </button>
+              )}
 
 
               {/* Language Selector (Directly next to Login / Account button) */}
@@ -295,10 +314,7 @@ export const Navbar: React.FC = () => {
         {/* Mobile Dropdown Drawer */}
         {isMobileMenuOpen && (
           <div className="agriflow-mobile-menu animate-fade-in">
-            {/* Mobile Language Selector */}
-            <div style={{ marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
-              <LanguageSelector isMobile />
-            </div>
+            {/* The language selector lives in the mobile header only, so it is not shown twice (P2-142). */}
             <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className={`agriflow-nav-link ${isHome ? 'active-text' : ''}`}>
               Home
             </Link>
@@ -347,15 +363,18 @@ export const Navbar: React.FC = () => {
                 Sign In / Register
               </button>
             ) : (
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                <Link to="/dashboard" onClick={() => setIsMobileMenuOpen(false)} className="btn btn-secondary" style={{ flex: 1, textAlign: 'center' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
+                <Link to="/dashboard?tab=profile" onClick={() => setIsMobileMenuOpen(false)} className="btn btn-secondary" style={{ flex: '1 1 40%', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
+                  <UserIcon size={15} /> My Profile
+                </Link>
+                <Link to="/dashboard" onClick={() => setIsMobileMenuOpen(false)} className="btn btn-secondary" style={{ flex: '1 1 40%', textAlign: 'center' }}>
                   Dashboard
                 </Link>
-                <Link to="/dashboard?tab=wishlist" onClick={() => setIsMobileMenuOpen(false)} className="btn btn-secondary" style={{ flex: 1, textAlign: 'center' }}>
+                <Link to="/dashboard?tab=wishlist" onClick={() => setIsMobileMenuOpen(false)} className="btn btn-secondary" style={{ flex: '1 1 40%', textAlign: 'center' }}>
                   Wishlist
                 </Link>
-                <button onClick={() => { setIsMobileMenuOpen(false); setIsLogoutModalOpen(true); }} className="btn btn-danger" style={{ padding: '0.65rem 1rem' }}>
-                  Sign Out
+                <button onClick={() => { setIsMobileMenuOpen(false); setIsLogoutModalOpen(true); }} className="btn btn-danger" style={{ flex: '1 1 40%', padding: '0.65rem 1rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
+                  <LogOut size={15} /> Logout
                 </button>
               </div>
             )}

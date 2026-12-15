@@ -49,7 +49,18 @@ export const useAuth = () => {
         if (!res.data) throw new Error('Invalid authentication session');
         localStorage.setItem('formerbench_auth_user', JSON.stringify(res.data));
         return res.data;
-      } catch {
+      } catch (error: any) {
+        // A timeout or server error says nothing about the session, so keep the user signed in (P2-139).
+        // The API still checks the token and role on every request.
+        const sessionRejected = error?.status === 401 || error?.status === 403;
+        if (!sessionRejected) {
+          try {
+            const stored = localStorage.getItem('formerbench_auth_user');
+            if (stored) return JSON.parse(stored) as User;
+          } catch {
+            // Unreadable stored user: fall through and sign out.
+          }
+        }
         localStorage.removeItem('formerbench_auth_token');
         localStorage.removeItem('formerbench_auth_user');
         setToken(null);

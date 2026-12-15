@@ -124,8 +124,8 @@ export const CartPage: React.FC = () => {
       description: item.title,
       price: item.price,
       stock: 50,
-      rating: 4.8,
-      numReviews: 20,
+      rating: 0,
+      numReviews: 0,
       featured: false,
       images: [item.image],
       categoryId: 'saved',
@@ -305,8 +305,9 @@ export const CartPage: React.FC = () => {
                 const category = (prod.category as any)?.name || 'Bio-Inputs & Farming';
                 const image = getUploadUrl(prod.images?.[0], 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600');
                 const packSize = item.selectedAttributes?.packSize || '500 g';
-                const rating = prod.rating || 4.6;
-                const reviewsCount = prod.numReviews || 14;
+                // Real review data only (P2-134, P2-146)
+                const reviewsCount = Number(prod.numReviews) || 0;
+                const rating = reviewsCount > 0 ? Number(prod.rating) || 0 : 0;
                 const isLowStock = (prod.stock || 99) <= 5;
                 const stockLabel = isLowStock ? `Only ${prod.stock} left` : 'In Stock';
                 const stockStatus = isLowStock ? 'low-stock' : 'in-stock';
@@ -325,18 +326,24 @@ export const CartPage: React.FC = () => {
 
                         {/* Star Rating */}
                         <div className="cart-product-rating">
-                          <div className="cart-stars-wrap">
-                            {[...Array(5)].map((_, i) => (
-                              <Star
-                                key={i}
-                                size={13}
-                                fill={i < Math.floor(rating) ? '#F59E0B' : 'none'}
-                                stroke="#F59E0B"
-                              />
-                            ))}
-                          </div>
-                          <span>{Number(rating).toFixed(1)}</span>
-                          <span className="cart-rating-count">({reviewsCount})</span>
+                          {reviewsCount > 0 && rating > 0 ? (
+                            <>
+                              <div className="cart-stars-wrap">
+                                {[...Array(5)].map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    size={13}
+                                    fill={i < Math.round(rating) ? '#F59E0B' : 'none'}
+                                    stroke="#F59E0B"
+                                  />
+                                ))}
+                              </div>
+                              <span>{Number(rating).toFixed(1)}</span>
+                              <span className="cart-rating-count">({reviewsCount})</span>
+                            </>
+                          ) : (
+                            <span className="cart-rating-count">No Reviews Yet</span>
+                          )}
                         </div>
 
                         {/* Stock Status */}
@@ -501,8 +508,8 @@ export const CartPage: React.FC = () => {
                   const price = prod.discountPrice ?? prod.price ?? 0;
                   const prodImage = prod.images?.[0];
                   const categoryName = (prod.category as any)?.name || 'Agri Inputs';
-                  const rating = prod.rating || 4.8;
-                  const reviewsCount = prod.numReviews || 0;
+                  const reviewsCount = Number(prod.numReviews) || 0;
+                  const rating = reviewsCount > 0 ? Number(prod.rating) || 0 : 0;
 
                   return (
                     <div key={prod.id} className="cart-rec-card">
@@ -538,19 +545,23 @@ export const CartPage: React.FC = () => {
                         </h4>
 
                         <div className="cart-rec-rating">
-                          <div className="cart-stars-wrap">
-                            {[...Array(5)].map((_, i) => (
-                              <Star
-                                key={i}
-                                size={12}
-                                fill={i < Math.floor(rating) ? '#F59E0B' : 'none'}
-                                stroke="#F59E0B"
-                              />
-                            ))}
-                          </div>
-                          <span>{Number(rating).toFixed(1)}</span>
-                          {reviewsCount > 0 && (
-                            <span style={{ color: '#94A3B8' }}>({reviewsCount})</span>
+                          {reviewsCount > 0 && rating > 0 ? (
+                            <>
+                              <div className="cart-stars-wrap">
+                                {[...Array(5)].map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    size={12}
+                                    fill={i < Math.round(rating) ? '#F59E0B' : 'none'}
+                                    stroke="#F59E0B"
+                                  />
+                                ))}
+                              </div>
+                              <span>{Number(rating).toFixed(1)}</span>
+                              <span style={{ color: '#94A3B8' }}>({reviewsCount})</span>
+                            </>
+                          ) : (
+                            <span style={{ color: '#94A3B8' }}>No Reviews Yet</span>
                           )}
                         </div>
 

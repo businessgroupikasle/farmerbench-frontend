@@ -31,6 +31,17 @@ export const OrderConfirmationPage: React.FC = () => {
   // Keep the UUID for API operations, but show customers a compact reference.
   const displayOrderId = `#AE-${order.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
 
+  // Wording follows the real payment state (P2-133): "paid" only after payment is confirmed.
+  const isPaid = order.paymentStatus === 'PAID';
+  const isCashOnDelivery = order.paymentMethod === 'CASH_ON_DELIVERY';
+  const paymentMethodLabel = isCashOnDelivery ? 'Cash on Delivery' : order.paymentMethod === 'RAZORPAY' ? 'Online (Razorpay)' : order.paymentMethod;
+  const paymentStatusLabel = isPaid ? 'Paid' : order.paymentStatus === 'FAILED' ? 'Failed' : order.paymentStatus === 'REFUNDED' ? 'Refunded' : 'Pending';
+  const headline = isPaid
+    ? 'Your payment was processed successfully. We are preparing your items for express insured dispatch.'
+    : isCashOnDelivery
+      ? 'Order placed successfully. Please keep the payable amount ready; payment will be collected on delivery.'
+      : 'Order placed successfully. We are waiting for your payment to be confirmed.';
+
   return (
     <div style={{ maxWidth: '780px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {/* Header Banner */}
@@ -64,13 +75,25 @@ export const OrderConfirmationPage: React.FC = () => {
 
         <h1 style={{ fontSize: '1.85rem', fontWeight: 800 }}>Thank You For Your Order!</h1>
         <p style={{ color: 'var(--text-secondary)', maxWidth: '480px' }}>
-          Your payment was processed successfully. We are preparing your items for express insured dispatch.
+          {headline}
         </p>
 
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.5rem 1rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
           <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Order ID:</span>
           <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: '0.95rem', letterSpacing: '0.04em' }}>{displayOrderId}</span>
+          <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Order Status:</span>
           <Badge variant="success">{order.orderStatus}</Badge>
+        </div>
+
+        <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', justifyContent: 'center', fontSize: '0.9rem' }}>
+          <span>
+            <span style={{ color: 'var(--text-muted)' }}>Payment Method: </span>
+            <strong>{paymentMethodLabel}</strong>
+          </span>
+          <span>
+            <span style={{ color: 'var(--text-muted)' }}>Payment Status: </span>
+            <Badge variant={isPaid ? 'success' : 'warning'}>{paymentStatusLabel}</Badge>
+          </span>
         </div>
       </div>
 
@@ -204,7 +227,7 @@ export const OrderConfirmationPage: React.FC = () => {
               paddingTop: '0.5rem',
             }}
           >
-            <span>Total Paid:</span>
+            <span>{isPaid ? 'Total Paid:' : 'Total Payable:'}</span>
             <span style={{ color: 'var(--brand-primary)' }}>₹{order.totalPrice.toFixed(2)}</span>
           </div>
         </div>

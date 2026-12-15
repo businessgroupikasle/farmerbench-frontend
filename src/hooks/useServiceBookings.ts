@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   serviceBookingService,
   ServiceBookingQueryParams,
+  ServiceBookingScopeParams,
   ServiceBookingStatus,
 } from '../services/serviceBooking.service';
 import { useUIStore } from '../store/uiStore';
@@ -28,11 +29,11 @@ export const useMyServiceBookings = () => {
     refetchOnWindowFocus: true,
   });
 };
-export const useServiceBookingStats = () => {
+export const useServiceBookingStats = (scope?: ServiceBookingScopeParams) => {
   return useQuery({
-    queryKey: ['service-booking-stats'],
+    queryKey: ['service-booking-stats', scope],
     queryFn: async () => {
-      const res: any = await serviceBookingService.getBookingStats();
+      const res: any = await serviceBookingService.getBookingStats(scope);
       return res.data || res;
     },
     staleTime: 1000 * 30,

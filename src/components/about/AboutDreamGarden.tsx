@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sprout } from 'lucide-react';
 import greenhouseImg from '../../assets/about-garden-greenhouse.jpg';
 import gardenManImg from '../../assets/about-garden-man.jpg';
 import gardenWomanImg from '../../assets/about-garden-woman-pot.jpeg';
@@ -21,7 +20,7 @@ export const AboutDreamGarden: React.FC = () => {
   return (
     <section className="about-dream-garden-section">
       <div className="container about-dream-garden-container">
-        {/* Left Side: Arched Photo Montage with Rotating Stamp Badge */}
+        {/* Left Side: Arched Photo Montage */}
         <div className="about-garden-visual-col">
           <div className="about-garden-montage">
             {/* 1. Left Tall Arch (Greenhouse Gardener) */}
@@ -49,33 +48,6 @@ export const AboutDreamGarden: React.FC = () => {
                 alt="Smiling woman repotting plant"
                 className="about-garden-arch-img"
               />
-            </div>
-
-            {/* Circular Rotating Stamp Badge */}
-            <div className="about-garden-stamp-badge">
-              <div className="about-garden-stamp-inner">
-                {/* Center Sprout Icon */}
-                <div className="about-garden-stamp-icon">
-                  <Sprout size={24} strokeWidth={2.4} />
-                </div>
-
-                {/* Curved SVG Text */}
-                <svg
-                  viewBox="0 0 100 100"
-                  className="about-garden-stamp-svg"
-                >
-                  <path
-                    id="stampCirclePath"
-                    d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
-                    fill="none"
-                  />
-                  <text className="about-garden-stamp-text">
-                    <textPath href="#stampCirclePath" startOffset="0%">
-                      MORE ABOUT US • OUR GARDENING •
-                    </textPath>
-                  </text>
-                </svg>
-              </div>
             </div>
           </div>
         </div>

@@ -37,10 +37,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const isOutOfStock = product.stock === 0;
   const isWishlisted = isInWishlist(product.id);
   const isCompared = isInCompare(product.id);
-  const displayRating = product.rating && product.rating > 0 ? product.rating : 4.6;
-  const displayReviews = (product.numReviews && product.numReviews > 0)
-    ? product.numReviews
-    : ((product.reviews && product.reviews.length > 0) ? product.reviews.length : 18);
+  // Ratings come only from real customer reviews; no placeholder numbers (P2-134, P2-146).
+  const displayReviews = Number(product.numReviews) || 0;
+  const displayRating = displayReviews > 0 ? Number(product.rating) || 0 : 0;
+  const hasReviews = displayReviews > 0 && displayRating > 0;
 
   // Badge derivation based on real product properties
   const isOrganic = Boolean(
@@ -224,7 +224,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         )}
 
         {/* Compact Star Rating & Review Count */}
-        <div className="fb-card-rating-row" title={`${displayRating.toFixed(1)} out of 5 stars (${displayReviews} reviews)`}>
+        {hasReviews ? (
+        <div className="fb-card-rating-row" title={`${displayRating.toFixed(1)} out of 5 stars (${displayReviews} review${displayReviews === 1 ? '' : 's'})`}>
           <div className="fb-card-stars-wrap">
             {[1, 2, 3, 4, 5].map((star) => {
               const isFilled = star <= Math.round(displayRating);
@@ -244,6 +245,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <span className="fb-card-rating-value">{displayRating.toFixed(1)}</span>
           <span className="fb-card-reviews-count">({displayReviews})</span>
         </div>
+        ) : (
+          <div className="fb-card-rating-row" title="No customer reviews yet">
+            <span className="fb-card-reviews-count">No Reviews Yet</span>
+          </div>
+        )}
 
         {/* Bottom Pricing & CTA Area */}
         <div className="fb-card-footer">

@@ -1822,8 +1822,8 @@
 }
 
 
-@media (max-width: 640px) {
-  /* Also clear the AgriEra AI pill, which floats just above the bottom nav */
+@media (max-width: 980px) {
+  /* Also clear the scroll, WhatsApp and AI buttons, which float just above the bottom nav */
   .fb-compare-floating-bar {
     bottom: calc(126px + env(safe-area-inset-bottom));
   }

@@ -73,8 +73,15 @@ export interface ServiceBookingQueryParams {
   limit?: number;
   status?: string;
   serviceSlug?: string;
+  /** Comma-separated service slugs to leave out (e.g. modules with their own admin screen). */
+  excludeServiceSlugs?: string;
   search?: string;
   sortBy?: 'newest' | 'oldest';
+}
+
+export interface ServiceBookingScopeParams {
+  serviceSlug?: string;
+  excludeServiceSlugs?: string;
 }
 
 export const serviceBookingService = {
@@ -105,8 +112,8 @@ export const serviceBookingService = {
   /**
    * Admin: Summary metrics for dashboard KPI cards
    */
-  async getBookingStats(): Promise<ApiResponse<ServiceBookingStatsData>> {
-    return apiClient.get('/service-bookings/stats');
+  async getBookingStats(scope?: ServiceBookingScopeParams): Promise<ApiResponse<ServiceBookingStatsData>> {
+    return apiClient.get('/service-bookings/stats', { params: scope });
   },
 
   /**

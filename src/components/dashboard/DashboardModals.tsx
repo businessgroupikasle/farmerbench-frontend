@@ -750,8 +750,8 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               <div style={{ fontSize: '0.78rem', color: 'var(--fb-text-muted)', marginTop: '2px' }}>
                 Date: {orderDate}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#16A34A', fontWeight: 700, marginTop: '2px' }}>
-                Status: {order?.paymentStatus === 'PAID' ? 'PAID' : (order?.paymentMethod === 'CASH_ON_DELIVERY' ? 'COD - CONFIRMED' : 'PAID')}
+              <div style={{ fontSize: '0.75rem', color: order?.paymentStatus === 'PAID' ? '#16A34A' : '#B45309', fontWeight: 700, marginTop: '2px' }}>
+                Payment Status: {order?.paymentStatus || 'PENDING'}
               </div>
             </div>
           </div>

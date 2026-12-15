@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
+  Bot,
   X,
   Send,
   RotateCcw,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { chatService, ChatMessage } from '../../services/chat.service';
 import { ChatProductCard } from './ChatProductCard';
+import { WhatsAppButton } from './WhatsAppButton';
 import './ChatWidget.css';
 
 const INITIAL_GREETING: ChatMessage = {
@@ -172,7 +174,8 @@ export const ChatWidget: React.FC = () => {
 
   return (
     <div className="fb-chat-widget-container" aria-label="AgriEra AI Assistant">
-      {/* Floating Toggle Button */}
+      {/* Floating WhatsApp and AI Chat Buttons */}
+      {!isOpen && <WhatsAppButton />}
       {!isOpen && (
         <button
           type="button"
@@ -182,10 +185,10 @@ export const ChatWidget: React.FC = () => {
           title="Chat with AgriEra AI Assistant"
         >
           <div className="fb-chat-toggle-icon-wrap">
-            <Leaf size={20} className="fb-chat-leaf-icon" />
+            <Bot size={20} className="fb-chat-ai-icon" />
             <Sparkles size={11} className="fb-chat-sparkle-icon" />
           </div>
-          <span className="fb-chat-toggle-label">AgriEra AI</span>
+          <span className="fb-chat-toggle-label">AI</span>
           <span className="fb-chat-pulse-indicator" />
         </button>
       )}
@@ -214,7 +217,7 @@ export const ChatWidget: React.FC = () => {
             <div className="fb-chat-header">
               <div className="fb-chat-header-info">
                 <div className="fb-chat-avatar">
-                  <Leaf size={16} color="#ffffff" />
+                  <Bot size={18} color="#ffffff" />
                   <span className="fb-chat-avatar-status" />
                 </div>
                 <div className="fb-chat-header-text">
@@ -275,7 +278,7 @@ export const ChatWidget: React.FC = () => {
                 >
                   {msg.role === 'assistant' && (
                     <div className="fb-chat-msg-avatar" aria-hidden="true">
-                      <Leaf size={13} color="#ffffff" />
+                      <Bot size={15} color="#ffffff" />
                     </div>
                   )}
 
@@ -315,7 +318,7 @@ export const ChatWidget: React.FC = () => {
               {isLoading && (
                 <div className="fb-chat-message-row assistant-row">
                   <div className="fb-chat-msg-avatar" aria-hidden="true">
-                    <Leaf size={13} color="#ffffff" />
+                    <Bot size={15} color="#ffffff" />
                   </div>
                   <div className="fb-chat-bubble-container">
                     <div className="fb-chat-bubble assistant fb-chat-typing-bubble">

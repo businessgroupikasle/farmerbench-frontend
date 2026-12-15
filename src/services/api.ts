@@ -37,7 +37,14 @@ apiClient.interceptors.response.use(
   },
   (error: AxiosError<ApiResponse>) => {
     const status = error.response?.status;
-    const message = error.response?.data?.message || error.message || 'An unexpected error occurred';
+    const isTimeout = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' || /timeout/i.test(error.message || '');
+    const isNetworkError = !error.response && !isTimeout;
+    // Never show raw axios text such as "timeout of 15000ms exceeded" to customers (P2-139).
+    const message = isTimeout
+      ? 'The server is taking longer than usual to respond. Please check your connection and try again.'
+      : isNetworkError
+        ? 'Unable to reach the AgriEra server. Please check your internet connection and try again.'
+        : error.response?.data?.message || error.message || 'An unexpected error occurred';
 
     if (status === 401) {
       // Clear token on authentication failure
@@ -46,6 +53,7 @@ apiClient.interceptors.response.use(
       window.dispatchEvent(new Event('auth:unauthorized'));
     }
 
-    return Promise.reject(new Error(message));
+    // `status` lets callers tell a rejected session (401/403) from a slow or failing server.
+    return Promise.reject(Object.assign(new Error(message), { status }));
   }
 );

@@ -7,6 +7,10 @@
   bottom: 20px;
   right: 20px;
   z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
   font-family: var(--font-sans, 'Inter', system-ui, -apple-system, sans-serif);
 }
 
@@ -35,6 +39,34 @@
 @keyframes fb-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* --------------------------------------------------------------------------
+   Floating WhatsApp Button
+   -------------------------------------------------------------------------- */
+.fb-whatsapp-float-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  background: #25d366;
+  color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 8px 20px -4px rgba(37, 211, 102, 0.5), 0 4px 8px -2px rgba(15, 35, 25, 0.2);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.fb-whatsapp-float-btn:hover {
+  background: #1ebe5a;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.fb-whatsapp-float-btn:focus-visible {
+  outline: 3px solid #14532d;
+  outline-offset: 2px;
 }
 
 /* --------------------------------------------------------------------------
@@ -77,7 +109,7 @@
   border-radius: 50%;
 }
 
-.fb-chat-leaf-icon {
+.fb-chat-ai-icon {
   color: #ffffff;
 }
 
@@ -714,12 +746,37 @@
 }
 
 /* --------------------------------------------------------------------------
+   Tablet: clear the fixed bottom navigation (shown up to 980px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 980px) {
+  .fb-chat-widget-container {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .fb-chat-window {
+    max-height: calc(100vh - 96px);
+  }
+
+  /* The full-width compare bar sits just above the AI button, so go side by side */
+  body:has(.fb-compare-floating-bar) .fb-chat-widget-container {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Mobile & Responsive Adaptations (Up to 640px)
    -------------------------------------------------------------------------- */
 @media (max-width: 640px) {
   .fb-chat-widget-container {
     bottom: calc(76px + env(safe-area-inset-bottom));
     right: 10px;
+    gap: 8px;
+  }
+
+  .fb-whatsapp-float-btn {
+    width: 44px;
+    height: 44px;
   }
 
   .fb-chat-toggle-btn {
@@ -732,7 +789,7 @@
     height: 24px;
   }
 
-  .fb-chat-leaf-icon {
+  .fb-chat-ai-icon {
     width: 16px;
     height: 16px;
   }

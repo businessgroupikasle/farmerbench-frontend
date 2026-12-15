@@ -37,7 +37,40 @@ export interface CouponRecord {
   validUntil?: string | null;
   active: boolean;
   showOnHomepage: boolean;
+  /** Computed by the server from active flag, expiry date and redemption limit. */
+  status?: CouponStatus;
+  isExpired?: boolean;
 }
+
+export type CouponStatus = 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'LIMIT_REACHED';
+
+export interface CouponUpdateInput {
+  code?: string;
+  discountType?: 'PERCENTAGE' | 'FIXED';
+  discountValue?: number;
+  minimumSpend?: number;
+  /** null removes the limit */
+  usageLimit?: number | null;
+  /** YYYY-MM-DD; null removes the expiry */
+  validUntil?: string | null;
+  active?: boolean;
+  showOnHomepage?: boolean;
+}
+
+/** Status for display; falls back to a local computation if the server did not send one. */
+export const getCouponStatus = (coupon: CouponRecord): CouponStatus => {
+  if (coupon.status) return coupon.status;
+  if (coupon.validUntil && new Date(coupon.validUntil).getTime() < Date.now()) return 'EXPIRED';
+  if (!coupon.active) return 'INACTIVE';
+  if (coupon.usageLimit && coupon.usageCount >= coupon.usageLimit) return 'LIMIT_REACHED';
+  return 'ACTIVE';
+};
+
+/** Coupon expiry dates are calendar dates in India time. */
+export const toCouponDateInput = (value?: string | null): string =>
+  value ? new Date(value).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
+
+export const todayCouponDateInput = (): string => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 export const adminService = {
   async getDashboardAnalytics(): Promise<ApiResponse<DashboardStats>> {
@@ -84,7 +117,7 @@ export const adminService = {
     return apiClient.post('/admin/coupons', data);
   },
 
-  async updateCoupon(id: string, data: Pick<Partial<CouponRecord>, 'active' | 'showOnHomepage'>): Promise<ApiResponse<CouponRecord>> {
+  async updateCoupon(id: string, data: CouponUpdateInput): Promise<ApiResponse<CouponRecord>> {
     return apiClient.patch(`/admin/coupons/${id}`, data);
   },
 

@@ -250,6 +250,29 @@ export const ProductDetailPage: React.FC = () => {
 
   const currentImage = galleryImages[selectedImageIndex] || galleryImages[0];
 
+  /**
+   * P2-135: which gallery image shows a pack size. Uses the image chosen for the
+   * variant in the admin product form; if none was chosen and the product has exactly
+   * one image per pack size, the images are taken in pack-size order.
+   */
+  const getPackSizeImageIndex = (size: string): number | null => {
+    const variantIndex = dbVariants.findIndex(
+      (v: any) => (v.label || `${v.quantity || ''} ${v.unit || ''}`).trim().toLowerCase() === size.trim().toLowerCase()
+    );
+    const variant = variantIndex >= 0 ? dbVariants[variantIndex] : null;
+    if (!variant) return null;
+    const mapped = Number(variant.imageIndex);
+    if (variant.imageIndex !== undefined && variant.imageIndex !== null && variant.imageIndex !== '' && Number.isInteger(mapped) && mapped >= 0 && mapped < galleryImages.length) {
+      return mapped;
+    }
+    if (typeof variant.image === 'string' && variant.image) {
+      const byUrl = galleryImages.indexOf(variant.image);
+      if (byUrl >= 0) return byUrl;
+    }
+    if (dbVariants.length > 1 && galleryImages.length === dbVariants.length) return variantIndex;
+    return null;
+  };
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!imageRef.current) return;
     const { left, top, width, height } = imageRef.current.getBoundingClientRect();
@@ -517,20 +540,26 @@ export const ProductDetailPage: React.FC = () => {
 
           {/* Rating & Review Header */}
           <div className="pdp-rating-row">
-            <span className="pdp-rating-num">{product.rating.toFixed(1)}</span>
-            <div className="pdp-stars">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  size={16}
-                  fill={s <= Math.round(product.rating) ? '#F59E0B' : 'none'}
-                  stroke={s <= Math.round(product.rating) ? '#F59E0B' : '#CBD5E1'}
-                />
-              ))}
-            </div>
-            <span className="pdp-reviews-count">
-              ({product.numReviews} verified reviews)
-            </span>
+            {product.numReviews > 0 && product.rating > 0 ? (
+              <>
+                <span className="pdp-rating-num">{product.rating.toFixed(1)}</span>
+                <div className="pdp-stars">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      size={16}
+                      fill={s <= Math.round(product.rating) ? '#F59E0B' : 'none'}
+                      stroke={s <= Math.round(product.rating) ? '#F59E0B' : '#CBD5E1'}
+                    />
+                  ))}
+                </div>
+                <span className="pdp-reviews-count">
+                  ({product.numReviews} verified review{product.numReviews === 1 ? '' : 's'})
+                </span>
+              </>
+            ) : (
+              <span className="pdp-reviews-count">No Reviews Yet</span>
+            )}
             <button
               type="button"
               className="pdp-write-review-btn"
@@ -598,6 +627,8 @@ export const ProductDetailPage: React.FC = () => {
                       onClick={() => {
                         setSelectedPackSize(size);
                         setQuantity(1);
+                        const packImageIndex = getPackSizeImageIndex(size);
+                        if (packImageIndex !== null) setSelectedImageIndex(packImageIndex);
                       }}
                       className={'pdp-pack-btn ' + (isSelected ? 'active' : '')}
                       aria-pressed={isSelected}
@@ -1127,6 +1158,7 @@ export const ProductDetailPage: React.FC = () => {
             <div className="pdp-reviews-header">
               <div>
                 <h3 className="pdp-block-heading">Customer Reviews</h3>
+                {product.numReviews > 0 && product.rating > 0 ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <span style={{ fontSize: '1.5rem', fontWeight: 800 }}>{product.rating.toFixed(1)}</span>
                   <div className="pdp-stars">
@@ -1140,9 +1172,12 @@ export const ProductDetailPage: React.FC = () => {
                     ))}
                   </div>
                   <span style={{ color: '#64748b', fontSize: '0.9rem' }}>
-                    Based on {product.reviews?.length || product.numReviews || 0} reviews
+                    Based on {product.numReviews} review{product.numReviews === 1 ? '' : 's'}
                   </span>
                 </div>
+                ) : (
+                  <p style={{ color: '#64748b', fontSize: '0.95rem', margin: 0 }}>No Reviews Yet. Be the first to review this product.</p>
+                )}
               </div>
             </div>
 
@@ -1356,9 +1391,15 @@ export const ProductDetailPage: React.FC = () => {
                         <span className="pdp-recommendation-category">{recommended.category?.name || 'Agricultural product'}</span>
                         <h3>{recommended.title}</h3>
                         <div className="pdp-recommendation-rating">
-                          <Star size={14} fill="#f59e0b" stroke="#f59e0b" />
-                          <span>{recommended.rating.toFixed(1)}</span>
-                          <small>({recommended.numReviews})</small>
+                          {recommended.numReviews > 0 && recommended.rating > 0 ? (
+                            <>
+                              <Star size={14} fill="#f59e0b" stroke="#f59e0b" />
+                              <span>{recommended.rating.toFixed(1)}</span>
+                              <small>({recommended.numReviews})</small>
+                            </>
+                          ) : (
+                            <small>No Reviews Yet</small>
+                          )}
                         </div>
                         <div className="pdp-recommendation-price">
                           <strong>₹{salePrice.toFixed(2)}</strong>

@@ -110,6 +110,11 @@ export const useSocketSync = () => {
     };
     s.on('contact:created', handleContactCreated);
     s.on('contact:updated', handleContactUpdated);
+    const handleBulkEnquiryChanged = () => {
+      queryClient.invalidateQueries({ queryKey: ['bulk-enquiries'] });
+    };
+    s.on('bulk-enquiry:created', handleBulkEnquiryChanged);
+    s.on('bulk-enquiry:updated', handleBulkEnquiryChanged);
 
     return () => {
       s.off('product:created', handleProductCreated);
@@ -122,6 +127,8 @@ export const useSocketSync = () => {
       s.off('booking:updated', handleBookingUpdated);
       s.off('contact:created', handleContactCreated);
       s.off('contact:updated', handleContactUpdated);
+      s.off('bulk-enquiry:created', handleBulkEnquiryChanged);
+      s.off('bulk-enquiry:updated', handleBulkEnquiryChanged);
     };
   }, [queryClient, addToast]);
 };

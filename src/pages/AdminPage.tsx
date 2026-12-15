@@ -75,13 +75,16 @@ import { useCustomers, useCustomerMutations } from '../hooks/useCustomers';
 import { useAdminOrders, useOrderMutations } from '../hooks/useOrders';
 import { useBlogs, useBlogMutations } from '../hooks/useBlogs';
 import { BlogPost } from '../types/blog';
-import { adminService, CouponRecord } from '../services/admin.service';
+import { adminService, CouponRecord, getCouponStatus, toCouponDateInput, todayCouponDateInput } from '../services/admin.service';
 import { storeSettingsService } from '../services/storeSettings.service';
 import { HeroBannerManager } from '../components/admin/HeroBannerManager';
 import { BulkProductImport } from '../components/admin/BulkProductImport';
 import { useServiceBookings, useServiceBookingStats, useServiceBookingMutations } from '../hooks/useServiceBookings';
 import { ServiceBooking, ServiceBookingStatus } from '../types/serviceBooking';
 import { useContacts, useContactStats, useContactMutations, Contact } from '../hooks/useContacts';
+import { useBulkEnquiries, useBulkEnquiryMutations } from '../hooks/useBulkEnquiries';
+import { initialsAvatar, realAvatarUrl } from '../utils/avatar';
+import { BULK_ENQUIRY_STATUS_LABELS, BulkEnquiryStatus } from '../services/bulkEnquiry.service';
 import { useExperts, useExpertMutations } from '../hooks/useExperts';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 
@@ -135,6 +138,10 @@ export interface StaffMember {
 }
 
 const PRODUCT_CMS_DRAFT_KEY = 'agriera_product_cms_draft_v2';
+
+/** Service modules that have their own admin screens and are left out of "Service Bookings". */
+const SPECIALIZED_SERVICE_SLUGS = 'crop-doctor,crop-calendar';
+const GENERAL_BOOKING_SCOPE = { excludeServiceSlugs: SPECIALIZED_SERVICE_SLUGS };
 
 const buildVariantSku = (productName: string, packSize: string) => {
   const productPart = String(productName || '')
@@ -898,6 +905,10 @@ export const AdminPage: React.FC = () => {
   };
 
   const [isCouponModalOpen, setIsCouponModalOpen] = useState(false);
+  // Coupon being edited in the coupon modal; null means the modal creates a new coupon (P2-143).
+  const [editingCoupon, setEditingCoupon] = useState<CouponRecord | null>(null);
+  const openCreateCouponModal = () => { setEditingCoupon(null); setIsCouponModalOpen(true); };
+  const closeCouponModal = () => { setIsCouponModalOpen(false); setEditingCoupon(null); };
   const [isExpertModalOpen, setIsExpertModalOpen] = useState(false);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [assignBookingId, setAssignBookingId] = useState<string | null>(null);
@@ -1148,10 +1159,15 @@ export const AdminPage: React.FC = () => {
   }, [isAdmin]);
 
   // 5. Service Bookings (Live PostgreSQL Data via React Query)
+  // Crop Doctor and Crop Calendar requests have their own screens, so they are excluded
+  // on the server: the table, status tabs, KPI cards and sidebar count all describe the
+  // same set of records (P2-129, P2-138).
   const bookingQueryFilter = React.useMemo(() => {
     return {
       status: bookingTab === 'ALL' ? undefined : (bookingTab as ServiceBookingStatus),
       search: bookingSearchQuery.trim() || undefined,
+      excludeServiceSlugs: SPECIALIZED_SERVICE_SLUGS,
+      limit: 100,
     };
   }, [bookingTab, bookingSearchQuery]);
 
@@ -1165,7 +1181,7 @@ export const AdminPage: React.FC = () => {
 
   const { data: cropDoctorBookingData } = useServiceBookings({ serviceSlug: 'crop-doctor', limit: 100 });
   const { data: cropCalendarBookingData } = useServiceBookings({ serviceSlug: 'crop-calendar', limit: 100 });
-  const { data: bookingStats, isLoading: isStatsLoading, refetch: refetchBookingStats } = useServiceBookingStats();
+  const { data: bookingStats, isLoading: isStatsLoading, refetch: refetchBookingStats } = useServiceBookingStats(GENERAL_BOOKING_SCOPE);
   const { updateBookingStatus: mutateBookingStatus, deleteBooking: mutateDeleteBooking } = useServiceBookingMutations();
 
   const specializedServiceSlugs = new Set(['crop-doctor', 'crop-calendar']);
@@ -1242,16 +1258,12 @@ export const AdminPage: React.FC = () => {
   const { refetch: refetchContactStats } = useContactStats();
   const { markAsRead, deleteContact } = useContactMutations();
   const contacts: Contact[] = contactsData?.data?.contacts || [];
-  const bulkOrderRequests = contacts.flatMap((contact) => {
-    try {
-      const details = JSON.parse(contact.message || '{}');
-      return details?.type === 'BULK_ORDER' ? [{ ...contact, details }] : [];
-    } catch {
-      return [];
-    }
-  }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-  const bulkOrderIds = new Set(bulkOrderRequests.map((request) => request.id));
+  // Bulk enquiries are stored in their own table (P2-137). Older ones were saved as JSON
+  // contact messages; the migration copies those over, so they are hidden from Contacts.
+  const { data: bulkEnquiryData } = useBulkEnquiries(isAdmin);
+  const { updateStatus: updateBulkEnquiryStatus } = useBulkEnquiryMutations();
+  const bulkOrderRequests = bulkEnquiryData?.enquiries || [];
+  const bulkOrderIds = new Set(contacts.filter((contact) => parseBulkOrderMessage(contact.message)).map((contact) => contact.id));
   const websiteContacts = contacts.filter((contact) => !bulkOrderIds.has(contact.id));
   const websiteContactStats = { total: websiteContacts.length, unread: websiteContacts.filter((contact) => !contact.isRead).length };
 
@@ -1907,7 +1919,7 @@ export const AdminPage: React.FC = () => {
     name: user?.name || 'Administrator',
     email: user?.email || '',
     role: user?.role === 'ADMIN' ? 'SUPER ADMIN' : (user?.role || 'SUPER ADMIN'),
-    avatarUrl: user?.avatarUrl || null,
+    avatarUrl: realAvatarUrl(user?.avatarUrl),
   };
 
   // Live Sync handler: Refreshes all queries and notifies user
@@ -2331,7 +2343,7 @@ export const AdminPage: React.FC = () => {
                 <CalendarCheck size={17} />
                 <span>Service Bookings</span>
               </div>
-              <span className="admin-nav-badge badge-green">{serviceBookings.length}</span>
+              <span className="admin-nav-badge badge-green">{bookingStats?.totalBookings ?? serviceBookings.length}</span>
             </button>
             <button
               className={`admin-nav-item ${activeNav === 'Crop Doctor' ? 'active' : ''}`}
@@ -3110,7 +3122,7 @@ export const AdminPage: React.FC = () => {
                   <div className="admin-alert-card-item">
                     <div className="admin-alert-icon-box blue"><Users size={20} /></div>
                     <div className="admin-alert-text-box">
-                      <span className="admin-alert-title">{(bookingStats?.new ?? serviceBookings.filter((b) => b.status === 'NEW').length)} New Service Requests</span>
+                      <span className="admin-alert-title">{(bookingStats?.newBookings ?? serviceBookings.filter((b) => b.status === 'NEW').length)} New Service Requests</span>
                       <button onClick={() => setActiveNav('Service Bookings')} className="admin-alert-action-link" style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left' }}>
                         Assign Experts →
                       </button>
@@ -3213,7 +3225,7 @@ export const AdminPage: React.FC = () => {
                   <button onClick={openAddProductCMS} className="admin-quick-btn">
                     <Plus size={15} /> Add Product
                   </button>
-                  <button onClick={() => setIsCouponModalOpen(true)} className="admin-quick-btn">
+                  <button onClick={openCreateCouponModal} className="admin-quick-btn">
                     <TicketPercent size={15} /> Create Coupon
                   </button>
                   <button onClick={() => setIsBlogModalOpen(true)} className="admin-quick-btn">
@@ -3249,20 +3261,36 @@ export const AdminPage: React.FC = () => {
                 <div className="admin-bulk-orders-panel">
                   <div className="admin-bulk-orders-heading">
                     <div><h3>Bulk Order Requests</h3><p>Quote requests submitted from product detail pages.</p></div>
-                    <span>{bulkOrderRequests.length} requests</span>
+                    <span>{bulkOrderRequests.length} requests{bulkEnquiryData?.newCount ? ` · ${bulkEnquiryData.newCount} new` : ''}</span>
                   </div>
                   <div className="admin-table-wrap">
                     <table className="admin-data-table">
-                      <thead><tr><th>Request</th><th>Customer</th><th>Product Details</th><th>Quantity</th><th>Delivery Location</th><th>Status</th><th>Action</th></tr></thead>
+                      <thead><tr><th>Request</th><th>Customer</th><th>Product Details</th><th>Quantity</th><th>Delivery Location</th><th>Status</th></tr></thead>
                       <tbody>{bulkOrderRequests.map((request) => (
                         <tr key={request.id}>
-                          <td><strong>#{request.id.slice(-8).toUpperCase()}</strong><div className="admin-bulk-order-date">{new Date(request.createdAt).toLocaleDateString('en-IN')}</div></td>
-                          <td><strong>{request.name}</strong><div>{request.phone}</div><small>{request.email}</small></td>
-                          <td><strong>{request.details.productTitle}</strong><div>{request.details.packSize}</div><small>SKU: {request.details.sku}</small></td>
-                          <td><span className="admin-bulk-order-qty">{request.details.requiredQuantity}</span></td>
-                          <td>{request.details.location || 'Not provided'}</td>
-                          <td><span className={`admin-status-badge ${request.isRead ? 'paid' : 'pending'}`}>{request.isRead ? 'Reviewed' : 'New Request'}</span></td>
-                          <td><button className="admin-mini-btn" onClick={() => setViewContactModal(request)}><Eye size={13} /> View Request</button></td>
+                          <td><strong>{request.reference}</strong><div className="admin-bulk-order-date">{new Date(request.createdAt).toLocaleDateString('en-IN')}</div></td>
+                          <td><strong>{request.name}</strong><div>{request.phone}</div>{request.email && <small>{request.email}</small>}</td>
+                          <td><strong>{request.productTitle}</strong>{request.packSize && <div>{request.packSize}</div>}{request.sku && <small>SKU: {request.sku}</small>}{request.notes && <div style={{ fontSize: '.75rem', color: '#64748B', marginTop: '.25rem' }}>Note: {request.notes}</div>}</td>
+                          <td><span className="admin-bulk-order-qty">{request.quantity}</span></td>
+                          <td>{request.location || 'Not provided'}</td>
+                          <td>
+                            <select
+                              className="admin-form-select"
+                              style={{ minWidth: '130px', padding: '.35rem .5rem', fontSize: '.78rem' }}
+                              value={request.status}
+                              aria-label={`Status of bulk enquiry ${request.reference}`}
+                              onChange={async (e) => {
+                                try {
+                                  await updateBulkEnquiryStatus.mutateAsync({ id: request.id, status: e.target.value as BulkEnquiryStatus });
+                                  showToast(`${request.reference} marked as ${BULK_ENQUIRY_STATUS_LABELS[e.target.value as BulkEnquiryStatus]}`);
+                                } catch (error: any) { showToast(error.message || 'Failed to update bulk enquiry'); }
+                              }}
+                            >
+                              {(Object.keys(BULK_ENQUIRY_STATUS_LABELS) as BulkEnquiryStatus[]).map((status) => (
+                                <option key={status} value={status}>{BULK_ENQUIRY_STATUS_LABELS[status]}</option>
+                              ))}
+                            </select>
+                          </td>
                         </tr>
                       ))}</tbody>
                     </table>
@@ -3826,7 +3854,7 @@ export const AdminPage: React.FC = () => {
                   <h2 className="admin-welcome-title" style={{ fontSize: '1.4rem' }}>Promotions & Coupons</h2>
                   <p className="admin-welcome-sub">Create and schedule discount vouchers for seasonal harvests and festivals.</p>
                 </div>
-                <button onClick={() => setIsCouponModalOpen(true)} className="admin-primary-btn">
+                <button onClick={openCreateCouponModal} className="admin-primary-btn">
                   <Plus size={16} /> Create Coupon
                 </button>
               </div>
@@ -3846,7 +3874,11 @@ export const AdminPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {coupons.map((coup) => (
+                    {coupons.map((coup) => {
+                      const couponStatus = getCouponStatus(coup);
+                      const statusLabel = { ACTIVE: 'Active', INACTIVE: 'Inactive', EXPIRED: 'Expired', LIMIT_REACHED: 'Limit Reached' }[couponStatus];
+                      const statusClass = { ACTIVE: 'active-badge', INACTIVE: 'pending', EXPIRED: 'cancelled', LIMIT_REACHED: 'pending' }[couponStatus];
+                      return (
                       <tr key={coup.id}>
                         <td>
                           <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '0.95rem', backgroundColor: '#F1F5F9', padding: '0.25rem 0.65rem', borderRadius: '6px', color: '#0F4726' }}>
@@ -3856,14 +3888,16 @@ export const AdminPage: React.FC = () => {
                         <td style={{ fontWeight: 800, color: '#16A34A' }}>{coup.discountType === 'PERCENTAGE' ? `${coup.discountValue}% OFF` : `₹${coup.discountValue} OFF`}</td>
                         <td style={{ color: '#475569' }}>₹{coup.minimumSpend}</td>
                         <td style={{ fontWeight: 600 }}>{coup.usageCount} / {coup.usageLimit || '∞'}</td>
-                        <td style={{ color: '#64748B' }}>{coup.validUntil ? new Date(coup.validUntil).toLocaleDateString() : 'No expiry'}</td>
+                        <td style={{ color: couponStatus === 'EXPIRED' ? '#DC2626' : '#64748B' }}>{coup.validUntil ? new Date(coup.validUntil).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'No expiry'}</td>
                         <td>
-                          <span className="admin-status-badge active-badge">{coup.active ? 'Active' : 'Inactive'}</span>
+                          <span className={`admin-status-badge ${statusClass}`}>{statusLabel}</span>
                         </td>
                         <td>
                           <button
                             type="button"
                             className={`admin-mini-btn ${coup.showOnHomepage ? 'active-badge' : ''}`}
+                            disabled={!coup.showOnHomepage && couponStatus !== 'ACTIVE'}
+                            title={!coup.showOnHomepage && couponStatus !== 'ACTIVE' ? 'Only active, unexpired coupons can be shown on the homepage' : undefined}
                             onClick={async () => {
                               try {
                                 const response = await adminService.updateCoupon(coup.id, { showOnHomepage: !coup.showOnHomepage });
@@ -3881,6 +3915,13 @@ export const AdminPage: React.FC = () => {
                         </td>
                         <td style={{ textAlign: 'center' }}>
                           <div style={{ display: 'flex', justifyContent: 'center', gap: '.4rem', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              className="admin-mini-btn"
+                              onClick={() => { setEditingCoupon(coup); setIsCouponModalOpen(true); }}
+                            >
+                              <Edit3 size={13} /> Edit
+                            </button>
                             <button
                               type="button"
                               className="admin-mini-btn"
@@ -3910,7 +3951,8 @@ export const AdminPage: React.FC = () => {
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -4995,9 +5037,10 @@ export const AdminPage: React.FC = () => {
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                           <img
-                            src={getUploadUrl(activeAdminUser.avatarUrl, `https://ui-avatars.com/api/?background=DCFCE7&color=15803D&name=${encodeURIComponent(activeAdminUser.name)}`)}
+                            src={getUploadUrl(activeAdminUser.avatarUrl, initialsAvatar(activeAdminUser.name))}
                             alt={activeAdminUser.name}
                             className="admin-header-profile-img"
+                            onError={(event) => { event.currentTarget.src = initialsAvatar(activeAdminUser.name); }}
                           />
                           <div>
                             <div style={{ fontWeight: 800 }}>{activeAdminUser.name}</div>
@@ -5028,9 +5071,10 @@ export const AdminPage: React.FC = () => {
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                               <img
-                                src={member.avatarUrl || `https://ui-avatars.com/api/?background=E0F2FE&color=0369A1&name=${encodeURIComponent(member.name)}`}
+                                src={realAvatarUrl(member.avatarUrl) || initialsAvatar(member.name, '#E0F2FE', '#0369A1')}
                                 alt={member.name}
                                 className="admin-header-profile-img"
+                                onError={(event) => { event.currentTarget.src = initialsAvatar(member.name, '#E0F2FE', '#0369A1'); }}
                               />
                               <div>
                                 <div style={{ fontWeight: 800 }}>{member.name}</div>
@@ -5955,6 +5999,8 @@ export const AdminPage: React.FC = () => {
                           sellingPrice: Math.min(rawMrp, rawSellingPrice),
                           stock: Number(v.stock) || 0,
                           sku: v.sku || buildVariantSku(title, v.label || 'VAR'),
+                          // Gallery image shown on the product page when this pack size is selected (P2-135).
+                          ...(v.imageIndex !== undefined && v.imageIndex !== null && v.imageIndex !== '' ? { imageIndex: Number(v.imageIndex) } : {}),
                         };
                       })
                   : [];
@@ -6135,12 +6181,13 @@ export const AdminPage: React.FC = () => {
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                         {/* Header row */}
-                        <div className="admin-cms-variant-labels" style={{ display: 'grid', gridTemplateColumns: '130px 110px 120px 95px 1fr 34px', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, color: '#475569', padding: '0 0.25rem' }}>
+                        <div className="admin-cms-variant-labels" style={{ display: 'grid', gridTemplateColumns: '130px 110px 120px 95px 1fr 110px 34px', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, color: '#475569', padding: '0 0.25rem' }}>
                           <span>Pack Size *</span>
                           <span>MRP (₹) *</span>
                           <span>Sell Price (₹) *</span>
                           <span>Stock *</span>
                           <span>SKU Code</span>
+                          <span>Image</span>
                           <span></span>
                         </div>
 
@@ -6151,7 +6198,7 @@ export const AdminPage: React.FC = () => {
                           const sellNum = Number(v.sellingPrice) || 0;
                           const disc = mrpNum > sellNum && sellNum > 0 ? Math.round(((mrpNum - sellNum) / mrpNum) * 100) : 0;
                           return (
-                            <div key={idx} className="admin-cms-variant-row" style={{ display: 'grid', gridTemplateColumns: '130px 110px 120px 95px 1fr 34px', gap: '0.5rem', alignItems: 'center' }}>
+                            <div key={idx} className="admin-cms-variant-row" style={{ display: 'grid', gridTemplateColumns: '130px 110px 120px 95px 1fr 110px 34px', gap: '0.5rem', alignItems: 'center' }}>
                               <input
                                 required
                                 value={v.label || ''}
@@ -6223,6 +6270,23 @@ export const AdminPage: React.FC = () => {
                                 className="admin-form-input"
                                 style={{ fontSize: '0.82rem', padding: '0.45rem 0.6rem' }}
                               />
+                              <select
+                                value={v.imageIndex ?? ''}
+                                onChange={(e) => {
+                                  const updated = [...(cmsForm.variants || [])];
+                                  updated[idx] = { ...updated[idx], imageIndex: e.target.value === '' ? '' : Number(e.target.value) };
+                                  setCmsForm({ ...cmsForm, variants: updated });
+                                }}
+                                className="admin-form-select"
+                                title="Product image to show when this pack size is selected"
+                                aria-label="Product image for this pack size"
+                                style={{ fontSize: '0.8rem', padding: '0.45rem 0.4rem' }}
+                              >
+                                <option value="">Auto image</option>
+                                {(Array.isArray(cmsForm.images) ? cmsForm.images : []).map((_: string, imageIdx: number) => (
+                                  <option key={imageIdx} value={imageIdx}>Image {imageIdx + 1}</option>
+                                ))}
+                              </select>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -7165,67 +7229,94 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal: Create Coupon */}
+      {/* Modal: Create / Edit Coupon (P2-143, P2-145) */}
       {isCouponModalOpen && (
-        <div className="admin-modal-overlay" onClick={() => setIsCouponModalOpen(false)}>
+        <div className="admin-modal-overlay" onClick={closeCouponModal}>
           <div className="admin-modal-card admin-coupon-modal" onClick={(e) => e.stopPropagation()}>
             <div className="admin-modal-header">
-              <h3 className="admin-modal-title">Create Discount Coupon</h3>
-              <button onClick={() => setIsCouponModalOpen(false)} className="admin-modal-close-btn">
+              <h3 className="admin-modal-title">{editingCoupon ? `Edit Coupon ${editingCoupon.code}` : 'Create Discount Coupon'}</h3>
+              <button onClick={closeCouponModal} className="admin-modal-close-btn">
                 <X size={20} />
               </button>
             </div>
             <form
+              key={editingCoupon?.id || 'new-coupon'}
               onSubmit={async (e: any) => {
                 e.preventDefault();
-                const code = e.target.coupCode.value.toUpperCase();
+                const code = e.target.coupCode.value.trim().toUpperCase();
+                const expiry: string = e.target.coupExpiry.value || '';
+                // Expiry is a calendar date; the coupon stays valid until the end of that day.
+                if (expiry && expiry < todayCouponDateInput() && expiry !== toCouponDateInput(editingCoupon?.validUntil)) {
+                  showToast('Expiry date cannot be in the past. Choose today or a future date.');
+                  return;
+                }
+                const details = {
+                  code,
+                  discountType: e.target.coupType.value,
+                  discountValue: Number(e.target.coupDisc.value),
+                  minimumSpend: Number(e.target.coupMin.value) || 0,
+                  usageLimit: Number(e.target.coupLimit.value) || null,
+                  showOnHomepage: e.target.coupHomepage.checked,
+                };
                 try {
-                  const response = await adminService.createCoupon({
-                    code,
-                    discountType: e.target.coupType.value,
-                    discountValue: Number(e.target.coupDisc.value),
-                    minimumSpend: Number(e.target.coupMin.value) || 0,
-                    usageLimit: Number(e.target.coupLimit.value) || null,
-                    validUntil: e.target.coupExpiry.value || null,
-                    showOnHomepage: e.target.coupHomepage.checked,
-                  });
-                  if (!response.success || !response.data) throw new Error(response.message || 'Failed to create coupon');
-                  setCoupons([response.data, ...coupons]);
-                  setIsCouponModalOpen(false);
-                  showToast(`Coupon ${code} created & active!`);
-                } catch (error: any) { showToast(error.message || 'Failed to create coupon'); }
+                  if (editingCoupon) {
+                    const expiryChanged = expiry !== toCouponDateInput(editingCoupon.validUntil);
+                    const response = await adminService.updateCoupon(editingCoupon.id, {
+                      ...details,
+                      ...(expiryChanged ? { validUntil: expiry || null } : {}),
+                    });
+                    if (!response.success || !response.data) throw new Error(response.message || 'Failed to update coupon');
+                    const saved = response.data;
+                    setCoupons((prev) => prev.map((item) => (
+                      item.id === saved.id ? saved : (saved.showOnHomepage ? { ...item, showOnHomepage: false } : item)
+                    )));
+                    closeCouponModal();
+                    showToast(`Coupon ${saved.code} updated`);
+                  } else {
+                    const response = await adminService.createCoupon({ ...details, validUntil: expiry || null });
+                    if (!response.success || !response.data) throw new Error(response.message || 'Failed to create coupon');
+                    const created = response.data;
+                    setCoupons((prev) => [created, ...prev.map((item) => (created.showOnHomepage ? { ...item, showOnHomepage: false } : item))]);
+                    closeCouponModal();
+                    showToast(`Coupon ${code} created & active!`);
+                  }
+                } catch (error: any) { showToast(error.message || (editingCoupon ? 'Failed to update coupon' : 'Failed to create coupon')); }
               }}
             >
               <div className="admin-modal-body">
                 <div className="admin-form-group">
                   <label className="admin-form-label">Coupon Code</label>
-                  <input name="coupCode" required placeholder="e.g. MONSOON25" className="admin-form-input" style={{ textTransform: 'uppercase' }} />
+                  <input name="coupCode" required defaultValue={editingCoupon?.code || ''} placeholder="e.g. MONSOON25" className="admin-form-input" style={{ textTransform: 'uppercase' }} />
                 </div>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Discount Type</label>
-                  <select name="coupType" className="admin-form-select" defaultValue="PERCENTAGE">
+                  <select name="coupType" className="admin-form-select" defaultValue={editingCoupon?.discountType || 'PERCENTAGE'}>
                     <option value="PERCENTAGE">Percentage (%)</option>
                     <option value="FIXED">Fixed Amount (₹)</option>
                   </select>
                 </div>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Discount Value</label>
-                  <input name="coupDisc" required type="number" min="1" step="0.01" placeholder="25" className="admin-form-input" />
+                  <input name="coupDisc" required type="number" min="1" step="0.01" defaultValue={editingCoupon?.discountValue ?? ''} placeholder="25" className="admin-form-input" />
                 </div>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Minimum Spend (₹)</label>
-                  <input name="coupMin" type="number" min="0" step="0.01" defaultValue="0" className="admin-form-input" />
+                  <input name="coupMin" type="number" min="0" step="0.01" defaultValue={editingCoupon?.minimumSpend ?? 0} className="admin-form-input" />
                 </div>
                 <div className="admin-form-group">
-                  <label className="admin-form-label">Usage Limit (optional)</label>
-                  <input name="coupLimit" type="number" min="1" placeholder="500" className="admin-form-input" />
+                  <label className="admin-form-label">Redemption Limit (optional)</label>
+                  <input name="coupLimit" type="number" min={editingCoupon?.usageCount ? editingCoupon.usageCount : 1} defaultValue={editingCoupon?.usageLimit ?? ''} placeholder="500" className="admin-form-input" />
+                  {editingCoupon && editingCoupon.usageCount > 0 && (
+                    <small style={{ display: 'block', color: '#64748B', marginTop: '.15rem' }}>Already redeemed {editingCoupon.usageCount} time(s).</small>
+                  )}
                 </div>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Valid Until (optional)</label>
-                  <input name="coupExpiry" type="date" className="admin-form-input" />
+                  <input name="coupExpiry" type="date" min={editingCoupon?.validUntil && toCouponDateInput(editingCoupon.validUntil) < todayCouponDateInput() ? undefined : todayCouponDateInput()} defaultValue={toCouponDateInput(editingCoupon?.validUntil)} className="admin-form-input" />
+                  <small style={{ display: 'block', color: '#64748B', marginTop: '.15rem' }}>The coupon expires at the end of this day (IST). Past dates are not allowed.</small>
                 </div>
                 <label className="admin-form-group" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '.65rem', cursor: 'pointer' }}>
-                  <input name="coupHomepage" type="checkbox" />
+                  <input name="coupHomepage" type="checkbox" defaultChecked={Boolean(editingCoupon?.showOnHomepage)} />
                   <span>
                     <strong>Show on homepage</strong>
                     <small style={{ display: 'block', color: '#64748B', marginTop: '.15rem' }}>Feature this coupon in the homepage offer banner.</small>
@@ -7233,11 +7324,11 @@ export const AdminPage: React.FC = () => {
                 </label>
               </div>
               <div className="admin-modal-footer">
-                <button type="button" onClick={() => setIsCouponModalOpen(false)} className="admin-quick-btn">
+                <button type="button" onClick={closeCouponModal} className="admin-quick-btn">
                   Cancel
                 </button>
                 <button type="submit" className="admin-primary-btn">
-                  Create Coupon
+                  {editingCoupon ? 'Save Changes' : 'Create Coupon'}
                 </button>
               </div>
             </form>

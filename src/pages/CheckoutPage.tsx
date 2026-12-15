@@ -15,7 +15,6 @@ import {
   Truck,
   CreditCard,
   ShieldCheck,
-  CheckCircle2,
   Check,
   Lock,
   ArrowLeft,
@@ -131,7 +130,8 @@ export const CheckoutPage: React.FC = () => {
   const [orderNotes, setOrderNotes] = useState(checkoutDraft.orderNotes || '');
 
   // Payment Method
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('RAZORPAY');
+  // Razorpay is the only supported payment method; Cash on Delivery is not offered (P2-141).
+  const paymentMethod: PaymentMethod = 'RAZORPAY';
 
   // Calculations
   const isFreeDelivery = subtotal >= freeShippingThreshold;
@@ -374,8 +374,8 @@ export const CheckoutPage: React.FC = () => {
 
       const createdOrder = orderRes.data;
 
-      // 2. If Razorpay is chosen, open the official Razorpay Checkout SDK
-      if (paymentMethod === 'RAZORPAY') {
+      // 2. Open the official Razorpay Checkout SDK
+      {
         const isLoaded = await loadRazorpayCheckout();
         if (!isLoaded || typeof window.Razorpay !== 'function') {
           throw new Error('Razorpay payment gateway failed to load. Please check your internet connection.');
@@ -467,16 +467,6 @@ export const CheckoutPage: React.FC = () => {
         });
         rzp.open();
         return;
-      } else {
-        // Cash on Delivery
-        clearCart();
-        sessionStorage.removeItem('farmerbench_applied_coupon');
-        sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
-        queryClient.invalidateQueries({ queryKey: ['orders'] });
-        queryClient.invalidateQueries({ queryKey: ['cart'] });
-        queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
-        addToast({ type: 'success', message: 'Order placed successfully with Cash on Delivery!' });
-        navigate(`/order-confirmation/${createdOrder.id}`);
       }
     } catch (err: any) {
       console.error('Checkout error:', err);
@@ -800,8 +790,8 @@ export const CheckoutPage: React.FC = () => {
                     type="radio"
                     name="paymentMethod"
                     value="RAZORPAY"
-                    checked={paymentMethod === 'RAZORPAY'}
-                    onChange={() => setPaymentMethod('RAZORPAY')}
+                    checked
+                    readOnly
                     className="checkout-radio"
                   />
                   <div style={{ flex: 1 }}>
@@ -830,27 +820,6 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 </label>
 
-                {/* 2. CASH ON DELIVERY */}
-                <label
-                  className={`checkout-payment-card ${paymentMethod === 'CASH_ON_DELIVERY' ? 'active' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="CASH_ON_DELIVERY"
-                    checked={paymentMethod === 'CASH_ON_DELIVERY'}
-                    onChange={() => setPaymentMethod('CASH_ON_DELIVERY')}
-                    className="checkout-radio"
-                  />
-                  <div>
-                    <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#1E293B' }}>
-                      Cash on Delivery (COD)
-                    </span>
-                    <p style={{ fontSize: '0.85rem', color: '#64748B', margin: '0.3rem 0 0', lineHeight: 1.4 }}>
-                      Pay in cash directly to delivery associate upon arrival at your farm gate or address.
-                    </p>
-                  </div>
-                </label>
               </div>
 
               {/* Place Order CTA Button */}
@@ -872,15 +841,10 @@ export const CheckoutPage: React.FC = () => {
                 >
                   {isProcessing ? (
                     <span>Connecting to Razorpay...</span>
-                  ) : paymentMethod === 'RAZORPAY' ? (
+                  ) : (
                     <>
                       <span>Pay ₹{grandTotal.toFixed(2)} via Razorpay</span>
                       <Lock size={17} />
-                    </>
-                  ) : (
-                    <>
-                      <span>Confirm COD Order (₹{grandTotal.toFixed(2)})</span>
-                      <CheckCircle2 size={17} />
                     </>
                   )}
                 </button>

@@ -1,0 +1,71 @@
+.scroll-progress-btn {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 900; /* above page content and the bottom nav, below drawers and modals */
+  width: 54px;
+  height: 54px;
+  padding: 4px;
+  border: none;
+  border-radius: 50%;
+  background: conic-gradient(#16a34a var(--scroll-progress, 0%), #d5e5da 0);
+  box-shadow: 0 6px 18px rgba(15, 71, 38, 0.25);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.scroll-progress-btn:hover {
+  transform: translateY(-2px);
+}
+
+.scroll-progress-btn:focus-visible {
+  outline: 3px solid #14532d;
+  outline-offset: 2px;
+}
+
+.scroll-progress-btn-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #14532d;
+}
+
+.scroll-progress-btn-value {
+  margin-top: 1px;
+  font-size: 0.69rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clear the fixed mobile bottom navigation */
+@media (max-width: 980px) {
+  .scroll-progress-btn {
+    left: 10px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    width: 48px;
+    height: 48px;
+    padding: 3px;
+  }
+}
+
+/* Sit above the product compare bar, which also starts at the left edge */
+@media (min-width: 981px) {
+  body:has(.fb-compare-floating-bar) .scroll-progress-btn {
+    bottom: 112px;
+  }
+}
+
+[data-theme='dark'] .scroll-progress-btn {
+  background: conic-gradient(#4ade80 var(--scroll-progress, 0%), #334155 0);
+}
+
+[data-theme='dark'] .scroll-progress-btn-inner {
+  background: #0d2616;
+  color: #dcfce7;
+}
