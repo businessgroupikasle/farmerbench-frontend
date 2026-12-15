@@ -709,7 +709,7 @@
 .fb-card-media-wrapper {
   position: relative;
   width: 100%;
-  padding-top: 85%;
+  padding-top: 100%;
   background: linear-gradient(180deg, #f8faf8 0%, #f0f5f1 100%);
   overflow: hidden;
 }
@@ -1672,7 +1672,7 @@
     padding: 0 6px;
   }
   .fb-product-card { min-width: 0; border-radius: 9px; border: 1px solid #E2E8E4; }
-  .fb-card-media-wrapper { padding-top: 78%; background: #F8FAF8; }
+  .fb-card-media-wrapper { padding-top: 100%; background: #F8FAF8; }
   .fb-card-image-link { padding: 4px; }
   .fb-card-badges { top: 4px; left: 4px; gap: 3px; max-width: 68%; }
   .fb-badge { padding: 2px 4px; font-size: .43rem; line-height: 1.1; }

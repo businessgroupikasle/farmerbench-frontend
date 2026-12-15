@@ -183,7 +183,7 @@ export const Footer: React.FC = () => {
           </p>
 
           <p className="AgriEra-footer-credit">
-            Crafted and Maintained by <a href="https://www.ikasletechnologies.com/" target="_blank" rel="noopener noreferrer">IKASLE TECHNOLOGYS</a>
+            Crafted and Maintained by <a href="https://www.ikasletechnologies.com/" target="_blank" rel="noopener noreferrer">Ikasle Technologies </a>
           </p>
           {/* Only the debit card networks that are supported (P2-131) */}
           <div className="AgriEra-payment-badges" aria-label="Accepted debit cards: Visa, Mastercard and RuPay">

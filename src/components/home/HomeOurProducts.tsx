@@ -70,7 +70,7 @@ export const HomeOurProducts: React.FC = () => {
         <div className="agriflow-products-search-inner">
           <Search size={18} className="agriflow-products-search-icon" aria-hidden="true" />
           <input
-            type="search"
+            type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search products (e.g. neem oil, seeds, traps)..."

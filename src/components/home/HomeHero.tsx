@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Headphones, PackageCheck, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import heroBg from '../../assets/home-hero-farmer-products-optimized.jpg';
+import heroBg from '../../assets/home-hero-farmer-products.jpeg';
 import { useHeroBanners } from '../../hooks/useHeroBanners';
 import { HeroCarousel } from '../common/HeroCarousel';
 import { getUploadUrl } from '../../utils/image';
