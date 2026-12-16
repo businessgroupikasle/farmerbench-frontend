@@ -276,23 +276,6 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
 
-              {/* Always-visible Logout for signed-in users (P2-140) */}
-              {isAuthenticated && user && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsUserMenuOpen(false);
-                    setIsLogoutModalOpen(true);
-                  }}
-                  className="agriflow-logout-btn"
-                  title="Logout"
-                  aria-label="Logout"
-                >
-                  <LogOut size={17} />
-                </button>
-              )}
-
-
               {/* Language Selector (Directly next to Login / Account button) */}
               <LanguageSelector />
             </div>

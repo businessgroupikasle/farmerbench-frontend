@@ -1659,10 +1659,10 @@
 .agriflow-product-img-box img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: transform .3s ease;
 }
-.agriflow-product-item:hover .agriflow-product-img-box img { transform: scale(1.05); }
+.agriflow-product-item:hover .agriflow-product-img-box img { transform: none; }
 .agriflow-product-discount {
   position: absolute; top: 12px; left: 12px; padding: 5px 12px; border-radius: 999px;
   background: #17632F; color: #fff; font-size: .72rem; font-weight: 800; letter-spacing: 0.02em;
@@ -1827,18 +1827,17 @@
   margin-bottom: 25px;
   overflow: hidden;
   border-radius: 50%;
-  background: #EEF5EF;
-  box-shadow: 0 5px 12px rgba(15, 41, 27, 0.14);
+  background: #fff;
 }
 
 .home-hot-category-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: transform 220ms ease;
 }
 
-.home-hot-category-card:hover img { transform: scale(1.06); }
+.home-hot-category-card:hover img { transform: none; }
 
 .home-hot-category-card h3 {
   display: -webkit-box;
@@ -1938,14 +1937,13 @@
     margin-bottom: 6px;
     border-radius: 9px;
     overflow: hidden;
-    background: #EEF5EF;
-    box-shadow: 0 2px 6px rgba(15, 41, 27, 0.08);
+    background: #fff;
     flex-shrink: 0;
   }
   .home-hot-category-image img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
   }
   .home-hot-category-card h3 {
     font-size: 0.66rem;

@@ -1,10 +1,9 @@
 ﻿import React from 'react';
 import { Leaf, ShieldCheck, UserRoundCheck } from 'lucide-react';
-import heroProductsImg from '../../assets/product-hero-products.jpg';
+import heroProductsImg from '../../assets/agri-era-products-banner.jpeg';
 import './ProductHero.css';
 import { useHeroBanners } from '../../hooks/useHeroBanners';
 import { HeroCarousel } from '../common/HeroCarousel';
-import { getUploadUrl } from '../../utils/image';
 
 interface ProductHeroProps {
   initialSearch?: string;
@@ -16,12 +15,13 @@ export const ProductHero: React.FC<ProductHeroProps> = ({
   storeName = 'GREENLA AGRI STORE',
 }) => {
   const { data: banners = [] } = useHeroBanners('PRODUCTS');
+  const productBannerImage = heroProductsImg;
 
   const renderHero = (banner?: any) => (
     <section
       className="product-hero-banner"
       aria-label="Product Catalog Banner"
-      style={{ '--product-mobile-image': `url(${banner ? getUploadUrl(banner.mobileImage || banner.desktopImage, heroProductsImg) : heroProductsImg})` } as React.CSSProperties}
+      style={{ '--product-mobile-image': `url(${productBannerImage})` } as React.CSSProperties}
     >
       <div className="product-hero-container">
         {/* Left Content Column */}
@@ -65,7 +65,7 @@ export const ProductHero: React.FC<ProductHeroProps> = ({
         <div className="product-hero-right">
           <div className="product-hero-image-wrapper">
             <img
-              src={banner ? getUploadUrl(banner.desktopImage, heroProductsImg) : heroProductsImg}
+              src={productBannerImage}
               alt={banner?.imageAlt || 'Genuine agricultural products'}
               className="product-hero-image"
               loading="eager"

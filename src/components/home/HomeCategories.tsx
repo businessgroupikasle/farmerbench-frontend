@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { useCategories } from '../../hooks/useCategories';
 import { useProducts } from '../../hooks/useProducts';
 import { getUploadUrl } from '../../utils/image';
-import organicFarmingImage from '../../assets/categories/organic-farming.png';
-import chemicalImage from '../../assets/categories/chemical.png';
-import trapsImage from '../../assets/categories/traps.png';
+import organicFarmingImage from '../../assets/categories/agri-era-natural-pest-repellent-bottle-clean.png';
+import chemicalProductsImage from '../../assets/categories/agri-era-chemical-products.png';
+import trapsImage from '../../assets/categories/agri-era-traps.png';
 import SeedlingsImage from '../../assets/categories/seedlings.png';
 import seedsImage from '../../assets/categories/seeds.png';
 import farmEquipmentImage from '../../assets/categories/farm-equipment.png?url';
@@ -14,7 +14,7 @@ const FALLBACK_IMAGE = organicFarmingImage;
 
 const CATEGORY_IMAGES: Record<string, string> = {
   'organic-farming': organicFarmingImage,
-  chemical: chemicalImage,
+  chemical: chemicalProductsImage,
   traps: trapsImage,
   seedlings: SeedlingsImage,
   seeds: seedsImage,
