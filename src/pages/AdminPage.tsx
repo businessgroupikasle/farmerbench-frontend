@@ -88,6 +88,13 @@ import { BULK_ENQUIRY_STATUS_LABELS, BulkEnquiryStatus } from '../services/bulkE
 import { useExperts, useExpertMutations } from '../hooks/useExperts';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 
+const PRODUCT_LIST_PRIORITY = [
+  'fish amino acid',
+  'panchagavya liquid',
+  'humic acid',
+  'poochi viratti pest repellent',
+];
+
 const parseCropDoctorDetails = (message?: string | null): Record<string, any> => {
   if (!message) return {};
   try {
@@ -2178,13 +2185,20 @@ export const AdminPage: React.FC = () => {
     return true;
   });
 
-  const filteredProducts = products.filter((p) => {
-    if (productCategoryFilter !== 'All' && p.category !== productCategoryFilter) return false;
-    if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase()) && !p.sku.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
-    }
-    return true;
-  });
+  const filteredProducts = products
+    .filter((p) => {
+      if (productCategoryFilter !== 'All' && p.category !== productCategoryFilter) return false;
+      if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase()) && !p.sku.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const aPriority = PRODUCT_LIST_PRIORITY.indexOf(a.name.trim().toLowerCase());
+      const bPriority = PRODUCT_LIST_PRIORITY.indexOf(b.name.trim().toLowerCase());
+      return (aPriority < 0 ? PRODUCT_LIST_PRIORITY.length : aPriority) -
+        (bPriority < 0 ? PRODUCT_LIST_PRIORITY.length : bPriority);
+    });
 
   const filteredCustomers = customers.filter((c) => {
     if (customerStatusFilter !== 'All' && c.status !== customerStatusFilter) return false;

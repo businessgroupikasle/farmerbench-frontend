@@ -1837,6 +1837,12 @@
   transition: transform 220ms ease;
 }
 
+.home-hot-category-image--organic img {
+  width: 86%;
+  height: 86%;
+  margin: 7%;
+}
+
 .home-hot-category-card:hover img { transform: none; }
 
 .home-hot-category-card h3 {
@@ -1945,6 +1951,17 @@
     height: 100%;
     object-fit: contain;
   }
+  .home-hot-category-image--organic {
+    width: clamp(82px, 28vw, 112px);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+  .home-hot-category-image--organic img {
+    width: 86%;
+    height: 86%;
+    margin: 7%;
+  }
   .home-hot-category-card h3 {
     font-size: 0.66rem;
     font-weight: 700;
@@ -1974,6 +1991,12 @@
     aspect-ratio: 1 / .82;
     border-radius: 8px;
     margin-bottom: 5px;
+  }
+  .home-hot-category-image--organic {
+    width: clamp(78px, 28vw, 104px);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
   }
   .home-hot-category-card h3 {
     font-size: 0.61rem;

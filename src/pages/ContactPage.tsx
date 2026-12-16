@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Truck,
   CheckCircle2,
-  Navigation,
   ExternalLink,
   AlertCircle,
 } from 'lucide-react';
@@ -383,7 +382,7 @@ export const ContactPage: React.FC = () => {
           <div className="contact-map-wrapper">
             <iframe
               title="AgriEra HQ Location"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d125322.4416952899!2d76.89718428670868!3d11.014126294711822!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ba859af2f971cb5%3A0x2fc1c81e183ed282!2sCoimbatore%2C%20Tamil%20Nadu!5e0!3m2!1sen!2sin!4v1710000000000!5m2!1sen!2sin"
+              src="https://www.google.com/maps?q=11.014126,76.897184&z=13&output=embed"
               width="100%"
               height="100%"
               style={{ border: 0, minHeight: '300px', display: 'block' }}
@@ -391,23 +390,6 @@ export const ContactPage: React.FC = () => {
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />
-
-            {/* Location floating badge overlay */}
-            <div className="contact-map-floating-badge">
-              <div className="contact-pin-badge">
-                <Sprout size={14} style={{ color: '#88CF3A' }} />
-                <span>AgriEra HQ • Coimbatore</span>
-              </div>
-              <a
-                href="https://www.google.com/maps/search/?api=1&query=123%2C+Green+Fields%2C+Coimbatore+641001%2C+Tamil+Nadu%2C+India"
-                target="_blank"
-                rel="noreferrer"
-                className="contact-map-directions-btn"
-              >
-                <Navigation size={13} />
-                <span>Directions</span>
-              </a>
-            </div>
           </div>
 
           {/* Right: Visit Us & Office Hours */}
@@ -433,7 +415,7 @@ export const ContactPage: React.FC = () => {
 
             <div className="contact-visit-actions">
               <a
-                href="https://www.google.com/maps/search/?api=1&query=123%2C+Green+Fields%2C+Coimbatore+641001%2C+Tamil+Nadu%2C+India"
+                href="https://www.google.com/maps/search/?api=1&query=11.014126%2C76.897184"
                 target="_blank"
                 rel="noreferrer"
                 className="contact-directions-link"

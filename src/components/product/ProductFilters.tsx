@@ -3,7 +3,7 @@ import { useQueries } from '@tanstack/react-query';
 import { useCategories } from '../../hooks/useCategories';
 import { useFilterStore } from '../../store/filterStore';
 import { productService } from '../../services/product.service';
-import { RotateCcw, Filter, Star, CheckSquare, Square, Sparkles, Tag, Layers } from 'lucide-react';
+import { RotateCcw, Filter, Star, CheckSquare, Square, Tag, Layers } from 'lucide-react';
 
 export const ProductFilters: React.FC = () => {
   const { data: categories = [] } = useCategories();
@@ -301,7 +301,6 @@ export const ProductFilters: React.FC = () => {
               <Square size={17} className="fb-checkbox-unchecked" />
             )}
             <span className="fb-checkbox-label">
-              <Sparkles size={13} color="#f59e0b" style={{ display: 'inline', marginRight: 4 }} />
               Featured Products Only
             </span>
           </button>

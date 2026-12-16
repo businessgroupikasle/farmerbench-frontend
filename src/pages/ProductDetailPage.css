@@ -186,7 +186,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: crosshair;
+  cursor: zoom-in;
 }
 
 @media (max-width: 640px) {
@@ -201,6 +201,53 @@
   object-fit: contain;
   filter: drop-shadow(0 15px 25px rgba(15, 71, 38, 0.15));
   transition: transform 0.3s ease;
+}
+
+.pdp-image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 3.5rem 1rem 1rem;
+  overflow: hidden;
+  background: rgba(5, 13, 9, 0.94);
+  cursor: zoom-out;
+}
+
+.pdp-image-lightbox-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 4.5rem);
+  max-height: calc(100dvh - 4.5rem);
+  object-fit: contain;
+  filter: none;
+}
+
+.pdp-image-lightbox-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pdp-image-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .pdp-zoom-indicator {

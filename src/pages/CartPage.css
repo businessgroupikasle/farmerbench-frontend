@@ -842,11 +842,17 @@
 
 .cart-pincode-form {
   display: flex;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   gap: 0.5rem;
 }
 
 .cart-pincode-input {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   padding: 0.6rem 0.85rem;
   border: 1px solid #CBD5E1;
   border-radius: 8px;
@@ -860,6 +866,9 @@
 }
 
 .cart-pincode-btn {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  white-space: nowrap;
   padding: 0.6rem 1.15rem;
   background-color: #165B2E;
   color: #ffffff;
@@ -1338,6 +1347,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     width: 100%;
+    min-width: 0;
   }
 
   .cart-pincode-input,
@@ -1348,7 +1358,7 @@
   }
 
   .cart-pincode-btn {
-    padding-inline: .85rem;
+    padding-inline: clamp(.55rem, 3vw, .85rem);
   }
 
   .cart-summary-lines {

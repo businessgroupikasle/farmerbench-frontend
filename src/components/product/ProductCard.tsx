@@ -42,12 +42,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const displayRating = displayReviews > 0 ? Number(product.rating) || 0 : 0;
   const hasReviews = displayReviews > 0 && displayRating > 0;
 
-  // Badge derivation based on real product properties
-  const isOrganic = Boolean(
-    product.attributes?.isOrganic ||
-    product.category?.name?.toLowerCase().includes('organic') ||
-    product.category?.name?.toLowerCase().includes('bio')
-  );
   const isBestSeller = Boolean(product.rating >= 4.7 && product.numReviews >= 3);
 
   const packSize = product.attributes?.packSize || product.attributes?.unit || product.attributes?.weight || null;
@@ -141,9 +135,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           )}
           {!isOutOfStock && product.attributes?.recommended === true && (
             <span className="fb-badge fb-badge-featured">Recommended</span>
-          )}
-          {!isOutOfStock && isOrganic && (
-            <span className="fb-badge fb-badge-organic">Organic</span>
           )}
           {!isOutOfStock && isLowStock && (
             <span className="fb-badge fb-badge-warning">Only {product.stock} left</span>

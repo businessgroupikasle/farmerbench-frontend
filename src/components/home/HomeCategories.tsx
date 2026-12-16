@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { useCategories } from '../../hooks/useCategories';
 import { useProducts } from '../../hooks/useProducts';
 import { getUploadUrl } from '../../utils/image';
-import organicFarmingImage from '../../assets/categories/agri-era-natural-pest-repellent-bottle-clean.png';
-import chemicalProductsImage from '../../assets/categories/agri-era-chemical-products.png';
+import organicFarmingImage from '../../assets/categories/agri-era-organic-npk-products.jpeg';
+import chemicalProductsImage from '../../assets/categories/chemical.png';
 import trapsImage from '../../assets/categories/agri-era-traps.png';
 import SeedlingsImage from '../../assets/categories/seedlings.png';
 import seedsImage from '../../assets/categories/seeds.png';
@@ -52,7 +52,7 @@ export const HomeCategories: React.FC = () => {
         <div className="home-hot-categories-rail">
           {hotCategories.map((category) => (
             <Link key={category.id} to={`/products?category=${category.slug}`} className="home-hot-category-card">
-              <div className="home-hot-category-image">
+              <div className={`home-hot-category-image${category.slug.toLowerCase() === 'organic-farming' ? ' home-hot-category-image--organic' : ''}`}>
                 <img
                   src={category.localImage || getUploadUrl(category.displayImage, FALLBACK_IMAGE)}
                   alt={category.name}

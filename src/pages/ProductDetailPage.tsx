@@ -90,6 +90,7 @@ export const ProductDetailPage: React.FC = () => {
 
   // Zoom state for main image
   const [isZooming, setIsZooming] = useState(false);
+  const [isImageFullscreen, setIsImageFullscreen] = useState(false);
   const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
   const imageRef = useRef<HTMLDivElement>(null);
   const mainGridRef = useRef<HTMLDivElement>(null);
@@ -107,6 +108,22 @@ export const ProductDetailPage: React.FC = () => {
       document.documentElement.classList.remove('pdp-mobile-active');
     };
   }, []);
+
+  useEffect(() => {
+    if (!isImageFullscreen) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsImageFullscreen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [isImageFullscreen]);
 
   // Reset scroll position of the middle container when product changes
   useEffect(() => {
@@ -507,6 +524,16 @@ export const ProductDetailPage: React.FC = () => {
             <div
               className="pdp-stage-img-wrap"
               ref={imageRef}
+              role="button"
+              tabIndex={0}
+              aria-label="View product image full screen"
+              onClick={() => setIsImageFullscreen(true)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setIsImageFullscreen(true);
+                }
+              }}
               onMouseEnter={() => setIsZooming(true)}
               onMouseLeave={() => setIsZooming(false)}
               onMouseMove={handleMouseMove}
@@ -1538,6 +1565,31 @@ export const ProductDetailPage: React.FC = () => {
           onClose={() => setIsShareModalOpen(false)}
           product={product}
         />
+      )}
+      {isImageFullscreen && (
+        <div
+          className="pdp-image-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${product.title} full-screen image`}
+          onClick={() => setIsImageFullscreen(false)}
+        >
+          <button
+            type="button"
+            className="pdp-image-lightbox-close"
+            aria-label="Back to product details"
+            onClick={() => setIsImageFullscreen(false)}
+          >
+            <ChevronLeft size={20} />
+            <span>Back to product</span>
+          </button>
+          <img
+            className="pdp-image-lightbox-image"
+            src={getUploadUrl(currentImage, 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800')}
+            alt={product.title}
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>
       )}
     </div>
   );
