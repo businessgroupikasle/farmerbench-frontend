@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { showValidation } from '../components/common/ValidationModal';
 import { Link } from 'react-router-dom';
 import {
@@ -28,7 +28,6 @@ import {
 } from 'lucide-react';
 import './WellDevelopmentPage.css';
 import { serviceBookingService } from '../services/serviceBooking.service';
-import { useAuth } from '../hooks/useAuth';
 import { ServiceBookingAuthGate } from '../components/services/ServiceBookingAuthGate';
 import { ServiceBookingSuccessActions } from '../components/services/ServiceBookingSuccessActions';
 
@@ -44,7 +43,6 @@ interface FaqItem {
 }
 
 export const WellDevelopmentPage: React.FC = () => {
-  const { user } = useAuth();
   // Form State
   const [formData, setFormData] = useState({
     farmerName: '',
@@ -73,19 +71,6 @@ export const WellDevelopmentPage: React.FC = () => {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!user) return;
-    const cleanPhone = (user.phone || '').replace(/\D/g, '').slice(-10);
-    setFormData((prev) => ({
-      ...prev,
-      farmerName: prev.farmerName || user.name || '',
-      mobileNumber: prev.mobileNumber || cleanPhone,
-    }));
-    if (cleanPhone) {
-      setExpertPhone((prev) => prev || cleanPhone);
-    }
-  }, [user]);
 
   // 10 Water Development Modules
   const serviceModules = [

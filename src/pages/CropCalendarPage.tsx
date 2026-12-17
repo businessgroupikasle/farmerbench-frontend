@@ -2,19 +2,11 @@
 import { CalendarDays, CheckCircle2, Droplets, Leaf, MapPin, Mountain, Sprout, Users } from 'lucide-react';
 import farmHero from '../assets/farm-dev-hero.jpg';
 import { serviceBookingService } from '../services/serviceBooking.service';
-import { useAuth } from '../hooks/useAuth';
 import { ServiceBookingAuthGate } from '../components/services/ServiceBookingAuthGate';
 import { ServiceBookingSuccessActions } from '../components/services/ServiceBookingSuccessActions';
 import { postalCodeService } from '../services/postalCode.service';
 import './CropCalendarPage.css';
 
-const districts: Record<string, string[]> = {
-  'Tamil Nadu': ['Chennai', 'Coimbatore', 'Cuddalore', 'Dharmapuri', 'Dindigul', 'Erode', 'Kanchipuram', 'Karur', 'Krishnagiri', 'Madurai', 'Namakkal', 'Salem', 'Thanjavur', 'Theni', 'Tirunelveli', 'Tiruppur', 'Trichy', 'Vellore', 'Virudhunagar'],
-  Karnataka: ['Bengaluru Rural', 'Belagavi', 'Ballari', 'Mysuru', 'Shivamogga', 'Tumakuru'],
-  Kerala: ['Alappuzha', 'Ernakulam', 'Idukki', 'Kozhikode', 'Palakkad', 'Thrissur'],
-  'Andhra Pradesh': ['Anantapur', 'Chittoor', 'Guntur', 'Kurnool', 'Nellore', 'Visakhapatnam'],
-  Telangana: ['Hyderabad', 'Karimnagar', 'Khammam', 'Nalgonda', 'Warangal'],
-};
 const crops = ['Paddy / Rice', 'Banana', 'Coconut', 'Cotton', 'Groundnut', 'Maize', 'Onion', 'Sugarcane', 'Tomato', 'Chilli'];
 const varieties: Record<string, string[]> = {
   'Paddy / Rice': ['ADT 43', 'ADT 45', 'CO 51', 'IR 20', 'Ponni'],
@@ -38,27 +30,7 @@ const FormSelect: React.FC<SelectProps> = ({ icon, label, required, value, onCha
 );
 
 export const CropCalendarPage: React.FC = () => {
-  const { user } = useAuth();
   const [form, setForm] = useState(initialForm);
-
-  useEffect(() => {
-    if (!user) return;
-    const cleanPhone = (user.phone || '').replace(/\D/g, '').slice(-10);
-    const locationParts = (user.location || '').split(',').map((part) => part.trim()).filter(Boolean);
-    const profileDistrict = locationParts[0] || '';
-    const profileState = locationParts[1] || '';
-    const matchedState = Object.keys(districts).find((state) => state.toLowerCase() === profileState.toLowerCase()) || '';
-    const matchedDistrict = matchedState && districts[matchedState]?.find((district) => district.toLowerCase() === profileDistrict.toLowerCase()) || '';
-
-    setForm((current) => ({
-      ...current,
-      name: current.name || user.name || '',
-      email: current.email || user.email || '',
-      phone: current.phone || cleanPhone,
-      state: current.state || matchedState,
-      district: current.district || matchedDistrict,
-    }));
-  }, [user]);
   const [submitting, setSubmitting] = useState(false);
   const [reference, setReference] = useState('');
   const [error, setError] = useState('');
@@ -121,7 +93,7 @@ export const CropCalendarPage: React.FC = () => {
     <section id="crop-calendar-form-section" className="crop-calendar-builder">
       <div className="crop-calendar-form-card">
         <header className="crop-calendar-form-header"><div><h2>Get Your Crop Calendar</h2><p>Fill in the details below to get a personalized crop calendar with important activities, timelines and expert recommendations.</p></div><div className="crop-calendar-form-art"><CalendarDays size={54} /><Leaf size={25} /></div></header>
-        {reference ? <div className="crop-calendar-success"><CheckCircle2 size={54} /><h3>Request Saved Successfully!</h3><p>Your crop calendar request is now available in the admin dashboard.</p><strong>Reference: {reference}</strong><ServiceBookingSuccessActions reference={reference} /><button type="button" onClick={() => { setReference(''); setForm({ ...initialForm, name: user?.name || '', email: user?.email || '', phone: (user?.phone || '').replace(/\D/g, '').slice(-10) }); }}>Create Another Calendar</button></div> :
+        {reference ? <div className="crop-calendar-success"><CheckCircle2 size={54} /><h3>Request Saved Successfully!</h3><p>Your crop calendar request is now available in the admin dashboard.</p><strong>Reference: {reference}</strong><ServiceBookingSuccessActions reference={reference} /><button type="button" onClick={() => { setReference(''); setForm(initialForm); }}>Create Another Calendar</button></div> :
         <ServiceBookingAuthGate serviceName="Crop Calendar" sectionHash="#crop-calendar-form-section">
         <form onSubmit={submit} className="crop-calendar-form">
           <div className="crop-calendar-field"><div className="crop-calendar-label"><Users /><label>Full Name <em>*</em></label></div><input required type="text" value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="Enter your full name" autoComplete="name" /></div>

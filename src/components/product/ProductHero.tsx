@@ -4,6 +4,7 @@ import heroProductsImg from '../../assets/agri-era-products-banner.jpeg';
 import './ProductHero.css';
 import { useHeroBanners } from '../../hooks/useHeroBanners';
 import { HeroCarousel } from '../common/HeroCarousel';
+import { getUploadUrl } from '../../utils/image';
 
 interface ProductHeroProps {
   initialSearch?: string;
@@ -15,13 +16,16 @@ export const ProductHero: React.FC<ProductHeroProps> = ({
   storeName = 'AgriEra',
 }) => {
   const { data: banners = [] } = useHeroBanners('PRODUCTS');
-  const productBannerImage = heroProductsImg;
 
-  const renderHero = (banner?: any) => (
+  const renderHero = (banner?: any) => {
+    const desktopBannerImage = banner ? getUploadUrl(banner.desktopImage, heroProductsImg) : heroProductsImg;
+    const mobileBannerImage = banner?.mobileImage ? getUploadUrl(banner.mobileImage, heroProductsImg) : desktopBannerImage;
+
+    return (
     <section
       className="product-hero-banner"
       aria-label="Product Catalog Banner"
-      style={{ '--product-mobile-image': `url(${productBannerImage})` } as React.CSSProperties}
+      style={{ '--product-mobile-image': `url(${mobileBannerImage})` } as React.CSSProperties}
     >
       <div className="product-hero-container">
         {/* Left Content Column */}
@@ -64,7 +68,7 @@ export const ProductHero: React.FC<ProductHeroProps> = ({
         <div className="product-hero-right">
           <div className="product-hero-image-wrapper">
             <img
-              src={productBannerImage}
+              src={desktopBannerImage}
               alt={banner?.imageAlt || 'Genuine agricultural products'}
               className="product-hero-image"
               loading="eager"
@@ -74,7 +78,8 @@ export const ProductHero: React.FC<ProductHeroProps> = ({
         </div>
       </div>
     </section>
-  );
+    );
+  };
   return banners.length ? <HeroCarousel banners={banners} renderSlide={(banner) => renderHero(banner)} /> : renderHero();
 };
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, Edit3, Image as ImageIcon, Plus, Power, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Edit3, Eye, Image as ImageIcon, Plus, Power, Trash2, Upload, X } from 'lucide-react';
 import { HeroBanner, HeroPage } from '@formerbench/shared';
 import { useAdminHeroBanners, useHeroBannerMutations } from '../../hooks/useHeroBanners';
 import { uploadService } from '../../services/upload.service';
@@ -13,6 +13,8 @@ export const HeroBannerManager: React.FC = () => {
   const [editing, setEditing] = useState<HeroBanner | null>(null);
   const [form, setForm] = useState<any>(empty('HOME'));
   const [open, setOpen] = useState(false);
+  const [previewBanner, setPreviewBanner] = useState<HeroBanner | null>(null);
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [uploading, setUploading] = useState(false);
   const [guideOpen, setGuideOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth > 768);
   const { data: banners = [] } = useAdminHeroBanners(page);
@@ -49,7 +51,7 @@ export const HeroBannerManager: React.FC = () => {
       <div className="hero-guide-note"><strong>Important:</strong> Upload separate desktop and mobile images for the best crop. Preview the title position, activate only completed banners, and use the arrow controls below to set the carousel order.</div>
     </details>
     <div className="hero-manager-pages">{pages.map((item) => <button key={item} className={page === item ? 'active' : ''} onClick={() => setPage(item)}>{item.charAt(0) + item.slice(1).toLowerCase()}</button>)}</div>
-    <div className="hero-manager-grid">{banners.map((banner, index) => <article key={banner.id} className="hero-manager-card"><img src={getUploadUrl(banner.desktopImage)} alt={banner.imageAlt || banner.title} /><div className="hero-manager-card-body"><div><small>{banner.eyebrow || banner.page}</small><h3>{banner.title} <span>{banner.highlightedText}</span></h3><p>{banner.description}</p></div><div className="hero-manager-meta"><span className={`admin-status-badge ${banner.isActive ? 'paid' : 'cancelled'}`}>{banner.isActive ? 'Active' : 'Inactive'}</span><span>Order {index + 1}</span><span>{banner.autoplayDuration / 1000}s</span></div><div className="hero-manager-actions"><button className="admin-mini-btn" onClick={() => move(index, -1)} disabled={index === 0}><ArrowUp size={13} /></button><button className="admin-mini-btn" onClick={() => move(index, 1)} disabled={index === banners.length - 1}><ArrowDown size={13} /></button><button className="admin-mini-btn" onClick={() => begin(banner)}><Edit3 size={13} /> Update</button><button className="admin-mini-btn" onClick={() => updateBanner({ id: banner.id, data: { isActive: !banner.isActive } })}><Power size={13} /> {banner.isActive ? 'Disable' : 'Enable'}</button><button className="admin-mini-btn hero-banner-delete-btn" onClick={() => remove(banner)}><Trash2 size={13} /> Delete</button></div></div></article>)}</div>
+    <div className="hero-manager-grid">{banners.map((banner, index) => <article key={banner.id} className="hero-manager-card"><img src={getUploadUrl(banner.desktopImage)} alt={banner.imageAlt || banner.title} /><div className="hero-manager-card-body"><div><small>{banner.eyebrow || banner.page}</small><h3>{banner.title} <span>{banner.highlightedText}</span></h3><p>{banner.description}</p></div><div className="hero-manager-meta"><span className={`admin-status-badge ${banner.isActive ? 'paid' : 'cancelled'}`}>{banner.isActive ? 'Active' : 'Inactive'}</span><span>Order {index + 1}</span><span>{banner.autoplayDuration / 1000}s</span></div><div className="hero-manager-actions"><button className="admin-mini-btn" onClick={() => move(index, -1)} disabled={index === 0}><ArrowUp size={13} /></button><button className="admin-mini-btn" onClick={() => move(index, 1)} disabled={index === banners.length - 1}><ArrowDown size={13} /></button><button className="admin-mini-btn" onClick={() => { setPreviewBanner(banner); setPreviewMode('desktop'); }}><Eye size={13} /> Preview</button><button className="admin-mini-btn" onClick={() => begin(banner)}><Edit3 size={13} /> Update</button><button className="admin-mini-btn" onClick={() => updateBanner({ id: banner.id, data: { isActive: !banner.isActive } })}><Power size={13} /> {banner.isActive ? 'Disable' : 'Enable'}</button><button className="admin-mini-btn hero-banner-delete-btn" onClick={() => remove(banner)}><Trash2 size={13} /> Delete</button></div></div></article>)}</div>
     {!banners.length && <div className="hero-manager-empty"><ImageIcon size={30} /><p>No {page.toLowerCase()} banners yet. The page continues using its original hero.</p></div>}
     {open && <div className="admin-modal-overlay hero-modal-overlay" onClick={() => setOpen(false)}>
       <div className="admin-modal-card hero-manager-modal" onClick={(e) => e.stopPropagation()}>
@@ -269,5 +271,61 @@ export const HeroBannerManager: React.FC = () => {
         </form>
       </div>
     </div>}
+    {previewBanner && (
+      <div className="admin-modal-overlay hero-modal-overlay" onClick={() => setPreviewBanner(null)}>
+        <div className="admin-modal-card hero-preview-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="admin-modal-header hero-modal-header">
+            <h3 className="admin-modal-title hero-modal-title">{previewBanner.page} Banner Preview</h3>
+            <div className="hero-preview-toolbar">
+              <button
+                type="button"
+                className={`admin-mini-btn ${previewMode === 'desktop' ? 'active' : ''}`}
+                onClick={() => setPreviewMode('desktop')}
+              >
+                Desktop
+              </button>
+              <button
+                type="button"
+                className={`admin-mini-btn ${previewMode === 'mobile' ? 'active' : ''}`}
+                onClick={() => setPreviewMode('mobile')}
+              >
+                Mobile
+              </button>
+              <button type="button" className="admin-modal-close-btn hero-modal-close-btn" onClick={() => setPreviewBanner(null)}>
+                <X size={20} />
+              </button>
+            </div>
+          </div>
+          <div className="admin-modal-body">
+            <div className={`hero-preview-stage ${previewMode === 'mobile' ? 'mobile' : 'desktop'}`}>
+              <img
+                src={getUploadUrl(previewMode === 'mobile' ? (previewBanner.mobileImage || previewBanner.desktopImage) : previewBanner.desktopImage)}
+                alt={previewBanner.imageAlt || previewBanner.title}
+                className="hero-preview-img"
+              />
+              <div
+                className="hero-preview-overlay"
+                style={{ backgroundColor: previewBanner.overlayColor || '#000000', opacity: previewBanner.overlayOpacity ?? 0 }}
+              />
+              <div className="hero-preview-content" style={{ textAlign: (previewBanner.textAlignment as 'left' | 'center' | 'right') || 'left' }}>
+                {previewBanner.eyebrow && <span className="hero-preview-eyebrow">{previewBanner.eyebrow}</span>}
+                <h4 className="hero-preview-title">
+                  {previewBanner.title} {previewBanner.highlightedText && <span>{previewBanner.highlightedText}</span>}
+                </h4>
+                {previewBanner.description && <p className="hero-preview-desc">{previewBanner.description}</p>}
+                <div className="hero-preview-buttons">
+                  {previewBanner.primaryButtonText && (
+                    <span className="hero-preview-btn primary">{previewBanner.primaryButtonText}</span>
+                  )}
+                  {previewBanner.secondaryButtonText && (
+                    <span className="hero-preview-btn secondary">{previewBanner.secondaryButtonText}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
   </div>;
 };

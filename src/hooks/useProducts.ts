@@ -117,7 +117,7 @@ export const useProductReviews = (idOrSlug: string | undefined) => {
 
 export const useAdminReviews = () => useQuery({
   queryKey: ['reviews', 'admin'],
-  queryFn: async () => (await productService.getAllReviews()).data,
+  queryFn: async () => (await productService.getAllReviews(1, 5000)).data,
   staleTime: 15_000,
   refetchOnMount: 'always',
 });

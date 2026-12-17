@@ -1450,6 +1450,30 @@ export const AdminPage: React.FC = () => {
   // 8. Reviews (real user-submitted Review records only)
   const { data: adminReviewsData } = useAdminReviews();
   const reviews = adminReviewsData?.reviews || [];
+  const REVIEWS_PER_PAGE = 25;
+  const [reviewsPage, setReviewsPage] = useState(1);
+  const totalReviewPages = Math.max(1, Math.ceil(reviews.length / REVIEWS_PER_PAGE));
+  const safeReviewsPage = Math.min(reviewsPage, totalReviewPages);
+  const reviewsStartIndex = (safeReviewsPage - 1) * REVIEWS_PER_PAGE;
+  const paginatedReviews = reviews.slice(reviewsStartIndex, reviewsStartIndex + REVIEWS_PER_PAGE);
+  const reviewPageNumbers = (() => {
+    if (totalReviewPages <= 7) {
+      return Array.from({ length: totalReviewPages }, (_, i) => i + 1);
+    }
+    const pages: Array<number | '...'> = [1];
+    const start = Math.max(2, safeReviewsPage - 1);
+    const end = Math.min(totalReviewPages - 1, safeReviewsPage + 1);
+    if (start > 2) pages.push('...');
+    for (let p = start; p <= end; p++) pages.push(p);
+    if (end < totalReviewPages - 1) pages.push('...');
+    pages.push(totalReviewPages);
+    return pages;
+  })();
+  const handleReviewsPageChange = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(nextPage, totalReviewPages));
+    setReviewsPage(clamped);
+    document.querySelector('.admin-product-reviews-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // 9. Blogs (Live Database-Driven CMS via useBlogs)
   const ADMIN_BLOGS_PARAM = { status: 'ALL' as const };
@@ -4828,7 +4852,7 @@ export const AdminPage: React.FC = () => {
                     <span>Customer</span><span>Product</span><span>Rating</span><span>Review</span><span>Action</span>
                   </div>
                 )}
-                {reviews.map((rev) => (
+                {paginatedReviews.map((rev) => (
                   <div key={rev.id} className="admin-review-card-item">
                     {/* Reviewer */}
                     <div className="admin-reviewer-col">
@@ -4887,6 +4911,47 @@ export const AdminPage: React.FC = () => {
                 ))}
                 {reviews.length === 0 && <div className="admin-empty-state"><MessageSquareQuote size={28} /><p>No users have submitted product reviews yet.</p></div>}
               </div>
+
+              {reviews.length > REVIEWS_PER_PAGE && (
+                <div className="admin-review-pagination" aria-label="Product reviews pagination">
+                  <span className="admin-review-pagination-info">
+                    Showing {reviewsStartIndex + 1}–{Math.min(reviewsStartIndex + REVIEWS_PER_PAGE, reviews.length)} of {reviews.length} reviews
+                  </span>
+                  <div className="admin-review-pagination-controls">
+                    <button
+                      type="button"
+                      className="admin-review-page-btn"
+                      onClick={() => handleReviewsPageChange(safeReviewsPage - 1)}
+                      disabled={safeReviewsPage <= 1}
+                    >
+                      Previous
+                    </button>
+                    {reviewPageNumbers.map((item, idx) =>
+                      item === '...' ? (
+                        <span key={`ellipsis-${idx}`} className="admin-review-page-ellipsis" aria-hidden="true">…</span>
+                      ) : (
+                        <button
+                          key={item}
+                          type="button"
+                          className={`admin-review-page-btn ${item === safeReviewsPage ? 'active' : ''}`}
+                          onClick={() => handleReviewsPageChange(item)}
+                          aria-current={item === safeReviewsPage ? 'page' : undefined}
+                        >
+                          {item}
+                        </button>
+                      )
+                    )}
+                    <button
+                      type="button"
+                      className="admin-review-page-btn"
+                      onClick={() => handleReviewsPageChange(safeReviewsPage + 1)}
+                      disabled={safeReviewsPage >= totalReviewPages}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
