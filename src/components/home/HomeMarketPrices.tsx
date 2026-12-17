@@ -1,5 +1,5 @@
 ﻿import React, { useMemo } from 'react';
-import { ArrowRight, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowRight, Leaf, TrendingDown, TrendingUp } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { marketPriceService } from '../../services/marketPrice.service';
 
@@ -37,8 +37,6 @@ import sweetCornImg from '../../assets/crops/sweet-corn.jpg';
 import tomatoImg from '../../assets/crops/tomato.jpg';
 import wheatImg from '../../assets/crops/wheat.jpg';
 
-const fallbackCropImage = maizeImg;
-
 const cropImages: Array<[string[], string]> = [
   [['sweet corn', 'sweetcorn'], sweetCornImg],
   [['maize', 'corn', 'makka'], maizeImg],
@@ -74,10 +72,10 @@ const cropImages: Array<[string[], string]> = [
   [['wheat', 'gehun', 'godhumai'], wheatImg],
 ];
 
-const imageFor = (commodity: string) => {
+const imageFor = (commodity: string): string | null => {
   const value = commodity.toLowerCase();
   const match = cropImages.find(([keywords]) => keywords.some((keyword) => value.includes(keyword)));
-  return match ? match[1] : fallbackCropImage;
+  return match ? match[1] : null;
 };
 
 const formatPrice = (price: number) =>
@@ -148,14 +146,29 @@ export const HomeMarketPrices: React.FC = () => {
                 title={`${item.market}, ${item.district}, ${item.state} • ${item.arrivalDate}`}
               >
                 <span className="home-market-icon">
-                  <img
-                    src={imageFor(item.commodity)}
-                    alt={item.commodity}
-                    loading="lazy"
-                    onError={(event) => {
-                      event.currentTarget.src = fallbackCropImage;
-                    }}
-                  />
+                  {imageFor(item.commodity) ? (
+                    <img
+                      src={imageFor(item.commodity)!}
+                      alt={item.commodity}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span
+                      aria-label={item.commodity}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '100%',
+                        height: '100%',
+                        borderRadius: '50%',
+                        background: '#e9f6ea',
+                        color: '#15803d',
+                      }}
+                    >
+                      <Leaf size={18} />
+                    </span>
+                  )}
                 </span>
                 <div className="home-market-copy">
                   <h3>{item.commodity} (per quintal)</h3>

@@ -27,6 +27,9 @@ import {
 import './FarmDevelopmentPage.css';
 import { postalCodeService } from '../services/postalCode.service';
 import { serviceBookingService } from '../services/serviceBooking.service';
+import { useAuth } from '../hooks/useAuth';
+import { ServiceBookingAuthGate } from '../components/services/ServiceBookingAuthGate';
+import { ServiceBookingSuccessActions } from '../components/services/ServiceBookingSuccessActions';
 
 // Imported Assets
 import heroAgronomistImg from '../assets/farm-dev-hero.jpg';
@@ -40,6 +43,7 @@ interface FaqItem {
 }
 
 export const FarmDevelopmentPage: React.FC = () => {
+  const { user } = useAuth();
   // Form State
   const [formData, setFormData] = useState({
     farmerName: '',
@@ -71,6 +75,19 @@ export const FarmDevelopmentPage: React.FC = () => {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    const cleanPhone = (user.phone || '').replace(/\D/g, '').slice(-10);
+    setFormData((prev) => ({
+      ...prev,
+      farmerName: prev.farmerName || user.name || '',
+      mobileNumber: prev.mobileNumber || cleanPhone,
+    }));
+    if (cleanPhone) {
+      setExpertPhone((prev) => prev || cleanPhone);
+    }
+  }, [user]);
 
   // 10 Service Modules
   const serviceModules = [
@@ -652,6 +669,7 @@ export const FarmDevelopmentPage: React.FC = () => {
                     <strong>{formData.landArea || 'your land'}</strong> in{' '}
                     <strong>{formData.location || 'your location'}</strong>. We will review your site topography and call you within 24 hours.
                   </p>
+                  <ServiceBookingSuccessActions reference={bookingReference} />
                   <button
                     type="button"
                     onClick={() => {
@@ -679,6 +697,10 @@ export const FarmDevelopmentPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
+                <ServiceBookingAuthGate
+                  serviceName="Farm Development"
+                  sectionHash="#assessment-form-section"
+                >
                 <form onSubmit={handleSubmitAssessment} className="farm-dev-form">
                   {/* Row 1: 4 columns or 2x2 grid */}
                   <div className="farm-dev-row-4">
@@ -843,6 +865,7 @@ export const FarmDevelopmentPage: React.FC = () => {
                       <div className="farm-dev-input-icon-wrap">
                         <input
                           type="date"
+                          min={new Date().toISOString().split('T')[0]}
                           value={formData.startDate}
                           onChange={(e) =>
                             setFormData({ ...formData, startDate: e.target.value })
@@ -957,6 +980,7 @@ export const FarmDevelopmentPage: React.FC = () => {
                     )}
                   </button>
                 </form>
+                </ServiceBookingAuthGate>
               )}
             </div>
 
@@ -1094,6 +1118,11 @@ export const FarmDevelopmentPage: React.FC = () => {
                   </p>
                 </div>
 
+                <ServiceBookingAuthGate
+                  serviceName="Farm Development Expert Callback"
+                  sectionHash="#assessment-form-section"
+                  compact
+                >
                 <form onSubmit={handleExpertCallbackSubmit} className="farm-dev-modal-form">
                   <div className="farm-dev-field">
                     <label className="farm-dev-label">Mobile Number *</label>
@@ -1125,6 +1154,7 @@ export const FarmDevelopmentPage: React.FC = () => {
                     <span>Available Mon - Sat (8:00 AM - 7:00 PM)</span>
                   </div>
                 </form>
+                </ServiceBookingAuthGate>
               </div>
             )}
           </div>

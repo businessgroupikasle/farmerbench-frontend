@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   FlaskConical,
@@ -23,6 +23,12 @@ import { ServicesHero } from '../components/services/ServicesHero';
 import { ServicesFarmVisit } from '../components/services/ServicesFarmVisit';
 import { ServicesCTA } from '../components/services/ServicesCTA';
 import { serviceBookingService } from '../services/serviceBooking.service';
+import { useAuth } from '../hooks/useAuth';
+import {
+  ServiceBookingAuthGate,
+  PENDING_SERVICE_BOOKING_KEY,
+} from '../components/services/ServiceBookingAuthGate';
+import { ServiceBookingSuccessActions } from '../components/services/ServiceBookingSuccessActions';
 import './ServicesPage.css';
 
 // Fallback images
@@ -51,6 +57,7 @@ const serviceFormLinks: Record<string, string> = {
 };
 
 export const ServicesPage: React.FC = () => {
+  const { user, isAuthenticated } = useAuth();
   const [isConsultationModalOpen, setIsConsultationModalOpen] = useState(false);
   const [isExpertModalOpen, setIsExpertModalOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<string>('Farm Development');
@@ -59,6 +66,38 @@ export const ServicesPage: React.FC = () => {
   const [isBookingSubmitting, setIsBookingSubmitting] = useState(false);
   const [bookingReference, setBookingReference] = useState('');
   const [serviceForm, setServiceForm] = useState({ name: '', phone: '', location: '', farmSize: '', cropType: '', preferredDate: '', requestType: '', workerCount: '', duration: '', details: '' });
+
+  useEffect(() => {
+    if (!user) return;
+    const cleanPhone = (user.phone || '').replace(/\D/g, '').slice(-10);
+    setServiceForm((prev) => ({
+      ...prev,
+      name: prev.name || user.name || '',
+      phone: prev.phone || cleanPhone,
+    }));
+  }, [user]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      const raw = sessionStorage.getItem(PENDING_SERVICE_BOOKING_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { path?: string; service?: string };
+      if (parsed?.path === '/services' && parsed.service) {
+        sessionStorage.removeItem(PENDING_SERVICE_BOOKING_KEY);
+        if (parsed.service === '__EXPERT_CALLBACK__') {
+          setCallbackSuccess(false);
+          setIsExpertModalOpen(true);
+        } else {
+          setSelectedService(parsed.service);
+          setBookingSuccess(false);
+          setIsConsultationModalOpen(true);
+        }
+      }
+    } catch {
+      sessionStorage.removeItem(PENDING_SERVICE_BOOKING_KEY);
+    }
+  }, [isAuthenticated]);
 
   const services: ServiceItem[] = [
     {
@@ -337,10 +376,14 @@ export const ServicesPage: React.FC = () => {
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.98rem', marginBottom: '1.75rem', lineHeight: 1.6 }}>
                   Your request has been stored successfully. Our team will contact you shortly.{bookingReference && <> Booking reference: <strong>{bookingReference}</strong>.</>}
                 </p>
+                <ServiceBookingSuccessActions
+                  reference={bookingReference}
+                  onNavigate={() => setIsConsultationModalOpen(false)}
+                />
                 <button
                   onClick={() => setIsConsultationModalOpen(false)}
                   className="services-btn-primary"
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', marginTop: '0.75rem' }}
                 >
                   Done
                 </button>
@@ -360,6 +403,11 @@ export const ServicesPage: React.FC = () => {
                   Fill in your farming requirements and our agronomists will provide personalized guidance.
                 </p>
 
+                <ServiceBookingAuthGate
+                  serviceName={selectedService}
+                  pendingService={selectedService}
+                  compact
+                >
                 <form onSubmit={handleServiceBookingSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <div><label className="services-modal-label">Farmer / Business Name *</label><input required value={serviceForm.name} onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })} className="services-modal-input" placeholder="Full name" /></div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
@@ -369,7 +417,7 @@ export const ServicesPage: React.FC = () => {
                   <div><label className="services-modal-label">Service Needed *</label><input readOnly value={selectedService} className="services-modal-input" /></div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div><label className="services-modal-label">Crop Type *</label><input required value={serviceForm.cropType} onChange={(e) => setServiceForm({ ...serviceForm, cropType: e.target.value })} className="services-modal-input" placeholder="Cotton, Paddy..." /></div>
-                    <div><label className="services-modal-label">Preferred Date</label><input type="date" value={serviceForm.preferredDate} onChange={(e) => setServiceForm({ ...serviceForm, preferredDate: e.target.value })} className="services-modal-input" /></div>
+                    <div><label className="services-modal-label">Preferred Date</label><input type="date" min={new Date().toISOString().split('T')[0]} value={serviceForm.preferredDate} onChange={(e) => setServiceForm({ ...serviceForm, preferredDate: e.target.value })} className="services-modal-input" /></div>
                   </div>
                   <div><label className="services-modal-label">Farm / Work Location *</label><input required value={serviceForm.location} onChange={(e) => setServiceForm({ ...serviceForm, location: e.target.value })} className="services-modal-input" placeholder="Village, District" /></div>
                   <div><label className="services-modal-label">{selectedService.toLowerCase().includes('labour') ? 'Labour Work Type *' : 'Advisory Topic *'}</label><select required value={serviceForm.requestType} onChange={(e) => setServiceForm({ ...serviceForm, requestType: e.target.value })} className="services-modal-input"><option value="">Select</option>{selectedService.toLowerCase().includes('labour') ? <><option>Planting</option><option>Weeding</option><option>Harvesting</option><option>Farm Maintenance</option></> : <><option>Crop Planning</option><option>Pest & Disease</option><option>Soil & Nutrition</option><option>Yield Improvement</option></>}</select></div>
@@ -377,6 +425,7 @@ export const ServicesPage: React.FC = () => {
                   <div><label className="services-modal-label">Additional Requirements</label><textarea rows={3} value={serviceForm.details} onChange={(e) => setServiceForm({ ...serviceForm, details: e.target.value })} className="services-modal-input" /></div>
                   <button type="submit" disabled={isBookingSubmitting} className="services-btn-primary" style={{ width: '100%' }}><Send size={16} /> {isBookingSubmitting ? 'Submitting...' : 'Submit Service Request'}</button>
                 </form>
+                </ServiceBookingAuthGate>
               </div>
             )}
           </div>
@@ -455,10 +504,15 @@ export const ServicesPage: React.FC = () => {
                 >
                   <Clock size={20} style={{ color: '#165B2E', flexShrink: 0 }} />
                   <div style={{ fontSize: '0.88rem', color: '#165B2E', fontWeight: 600 }}>
-                    Helpline Active: Call us directly at <a href="tel:+9193607 63060" style={{ color: '#165B2E', textDecoration: 'underline' }}>+91 93607 63060</a> or request a callback below.
+                    Helpline Active: Call us directly at <a href="tel:+919360763060" style={{ color: '#165B2E', textDecoration: 'underline' }}>+91 93607 63060</a> or request a callback below.
                   </div>
                 </div>
 
+                <ServiceBookingAuthGate
+                  serviceName="Agriculture Expert Callback"
+                  pendingService="__EXPERT_CALLBACK__"
+                  compact
+                >
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -500,6 +554,7 @@ export const ServicesPage: React.FC = () => {
                     <PhoneCall size={16} /> Request Free Callback
                   </button>
                 </form>
+                </ServiceBookingAuthGate>
               </div>
             )}
           </div>

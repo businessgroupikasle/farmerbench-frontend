@@ -142,18 +142,38 @@ export const LoginPage: React.FC = () => {
     }
   }, [location.pathname]);
 
+  const sanitizeRedirectTarget = (raw: string | null): string | null => {
+    if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/login')) {
+      return null;
+    }
+    return raw;
+  };
+
+  const consumePostAuthRedirect = (fallback: string): string => {
+    const queryRedirect = sanitizeRedirectTarget(new URLSearchParams(location.search).get('redirect'));
+    const storedRedirect = sanitizeRedirectTarget(sessionStorage.getItem('post_auth_redirect'));
+    sessionStorage.removeItem('post_auth_redirect');
+    return queryRedirect || storedRedirect || fallback;
+  };
+
+  useEffect(() => {
+    const queryRedirect = sanitizeRedirectTarget(new URLSearchParams(location.search).get('redirect'));
+    if (queryRedirect) {
+      sessionStorage.setItem('post_auth_redirect', queryRedirect);
+    }
+  }, [location.search]);
+
   // If already authenticated, redirect
   useEffect(() => {
     if (isAuthenticated) {
       if (isAdmin || user?.role === 'ADMIN') {
+        sessionStorage.removeItem('post_auth_redirect');
         navigate('/admin');
       } else {
-        const postAuthRedirect = sessionStorage.getItem('post_auth_redirect');
-        sessionStorage.removeItem('post_auth_redirect');
-        navigate(postAuthRedirect || '/dashboard');
+        navigate(consumePostAuthRedirect('/dashboard'));
       }
     }
-  }, [isAuthenticated, isAdmin, user, navigate]);
+  }, [isAuthenticated, isAdmin, user, navigate, location.search]);
 
   // =========================================================================
   // 1. SIGNUP WITH INLINE EMAIL OTP VERIFICATION
@@ -341,10 +361,10 @@ export const LoginPage: React.FC = () => {
         throw new Error('Account was created but the login session was not returned.');
       }
 
-      sessionStorage.setItem('post_auth_redirect', '/products');
+      const target = consumePostAuthRedirect('/products');
       setAuthSession(data.data.user, data.data.token);
       addToast({ type: 'success', message: 'Welcome to AgriEra! Your account is active.' });
-      navigate('/products');
+      navigate(target);
     } catch (err: any) {
       setError(err.message || 'Signup failed.');
     } finally {
@@ -371,11 +391,12 @@ export const LoginPage: React.FC = () => {
     try {
       const res = await login({ email: emailOrPhone.trim(), password });
       if (res?.user?.role === 'ADMIN') {
+        sessionStorage.removeItem('post_auth_redirect');
         addToast({ type: 'success', message: 'Welcome to AgriEra Admin Panel!' });
         navigate('/admin');
       } else {
         addToast({ type: 'success', message: 'Welcome back! Logged in successfully.' });
-        navigate('/dashboard');
+        navigate(consumePostAuthRedirect('/dashboard'));
       }
     } catch (err: any) {
       const errorMsg = err.message || 'Authentication failed. Please check your credentials.';
@@ -596,10 +617,10 @@ export const LoginPage: React.FC = () => {
       if (!result.data?.user || !result.data?.token) {
         throw new Error('Google sign-in completed without a valid app session.');
       }
-      sessionStorage.setItem('post_auth_redirect', '/products');
+      const target = consumePostAuthRedirect('/products');
       setAuthSession(result.data.user, result.data.token);
       addToast({ type: 'success', message: 'Google sign-in successful!' });
-      navigate('/products');
+      navigate(target);
     } catch (err: any) {
       const message = err.message || 'Google sign-in failed. Please try again.';
       setError(message);
@@ -633,10 +654,6 @@ export const LoginPage: React.FC = () => {
             Hero Text Section (Left Side)
             ========================================================================= */}
         <div className="auth-hero-text-block">
-          <div className="auth-sprout-badge">
-            <Sprout size={24} strokeWidth={2.4} />
-          </div>
-
           <div className="auth-hero-views-container">
             {/* LOGIN & FORGOT HERO VIEW */}
             <div className={`auth-hero-content-view ${mode === 'login' || mode === 'forgot' ? 'active' : 'inactive'}`}>
@@ -646,7 +663,7 @@ export const LoginPage: React.FC = () => {
               <h1 className="auth-hero-title">
                 {mode === 'forgot'
                   ? `Secure\nAccess\nRestored`
-                  : `Growing\na better\ntomorrow`}
+                  : `Growing a better\ntomorrow`}
               </h1>
               <div className="auth-hero-bar" />
               <p className="auth-hero-desc">
@@ -1180,7 +1197,6 @@ export const LoginPage: React.FC = () => {
                         className="auth-submit-btn"
                       >
                         <span>{isLoggingIn ? 'Logging in...' : 'Login'}</span>
-                        <Sprout size={18} strokeWidth={2.4} />
                       </button>
                     </form>
                   </div>

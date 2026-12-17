@@ -8,6 +8,7 @@ import { AuthModal } from './components/auth/AuthModal';
 import { ToastContainer } from './components/common/Toast';
 import { ChatWidget } from './components/chat/ChatWidget';
 import { ScrollToTop } from './components/common/ScrollToTop';
+import { RouteSEO } from './components/common/RouteSEO';
 import { ScrollProgressButton } from './components/common/ScrollProgressButton';
 import { ValidationModalHost } from './components/common/ValidationModal';
 import { PageLoader } from './components/common/PageLoader';
@@ -116,11 +117,10 @@ const AppContent: React.FC = () => {
   const isHomePage = location.pathname === '/' || location.pathname === '/home';
   const isAboutPage = location.pathname === '/about';
   const isCheckoutFlow = location.pathname === '/cart' || location.pathname === '/checkout';
-  const isProductsCatalog = location.pathname === '/products';
   const isProductDetailPage = location.pathname.startsWith('/product/');
-  const isProductPage = isProductsCatalog || isProductDetailPage;
   const hideNavAndFooter = isAuthPage || isAdminPage;
-  const hideFooter = hideNavAndFooter || isProductPage;
+  // AdminPage renders its own admin footer; every other route renders the main site Footer.
+  const hideFooter = isAdminPage;
   if (maintenanceSettings.maintenanceMode && !isAdminPage && !isAuthPage) {
     return <MaintenanceScreen settings={maintenanceSettings} />;
   }
@@ -135,6 +135,7 @@ const AppContent: React.FC = () => {
       style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}
     >
       <ScrollToTop />
+      <RouteSEO />
       <ValidationModalHost />
       {!hideNavAndFooter && <Navbar />}
       {!hideNavAndFooter && !isHomePage && !isAboutPage && !isProductDetailPage && <HomeMobileSearchBar />}
@@ -159,7 +160,7 @@ const AppContent: React.FC = () => {
           <Route path="/services/consultancy" element={<Navigate to="/services/farm-consultancy" replace />} />
           <Route path="/services/consult" element={<Navigate to="/services/farm-consultancy" replace />} />
           <Route path="/services/crop-doctor" element={<CropDoctorPage />} />
-          <Route path="/crop-doctor" element={<CropDoctorPage />} />
+          <Route path="/crop-doctor" element={<Navigate to="/services/crop-doctor" replace />} />
           <Route path="/crop-calendar" element={<CropCalendarPage />} />
           <Route path="/weather" element={<WeatherPage />} />
           <Route path="/products" element={<ProductsPage />} />

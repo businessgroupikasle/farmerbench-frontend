@@ -8,6 +8,7 @@ import { ProductFilters } from '../components/product/ProductFilters';
 import { ProductHero } from '../components/product/ProductHero';
 import { CompareDrawer } from '../components/product/CompareDrawer';
 import { Pagination } from '../components/common/Pagination';
+import { Breadcrumb, type BreadcrumbItem } from '../components/common/Breadcrumb';
 import { getUploadUrl } from '../utils/image';
 import organicReference from '../assets/categories/agri-era-natural-pest-repellent-bottle-clean.png';
 import chemicalReference from '../assets/categories/agri-era-chemical-products.png';
@@ -260,11 +261,24 @@ export const ProductsPage: React.FC = () => {
     });
   }
 
+  const handleClearFeatured = () => {
+    useFilterStore.setState((s) => ({ filters: { ...s.filters, featured: undefined, page: 1 } }));
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('featured');
+    nextParams.set('page', '1');
+    setSearchParams(nextParams);
+  };
+
+  const handleResetAllFilters = () => {
+    resetFilters();
+    setSearchParams(new URLSearchParams());
+  };
+
   if (filters.featured) {
     activeChips.push({
       id: 'featured',
       label: 'Featured Items',
-      onRemove: () => useFilterStore.setState((s) => ({ filters: { ...s.filters, featured: undefined } })),
+      onRemove: handleClearFeatured,
     });
   }
 
@@ -274,11 +288,43 @@ export const ProductsPage: React.FC = () => {
       <ProductHero
         initialSearch={filters.search || ''}
         onSearch={handleHeroSearch}
-        storeName="GREENLA AGRI STORE"
+        storeName="AgriEra"
       />
 
       {/* 2. Catalog Navigation Bar & Quick Filters */}
       <section className="fb-catalog-header" id="products-catalog-section" aria-label="Catalog Navigation">
+        <div style={{ marginBottom: '0.5rem' }}>
+          <Breadcrumb
+            emitJsonLd
+            items={(() => {
+              const items: BreadcrumbItem[] = [
+                { label: 'Home', to: '/' },
+                { label: 'Products', to: filters.category ? '/products' : undefined },
+              ];
+              if (filters.category) {
+                const matchedCat = apiCategories.find(
+                  (c) => c.slug === filters.category || c.id === filters.category
+                );
+                const catLabel = matchedCat?.name || filters.category;
+                const catKey = matchedCat?.slug || matchedCat?.id || filters.category;
+                items.push({
+                  label: catLabel,
+                  to: filters.subcategoryId ? `/products?category=${encodeURIComponent(catKey)}` : undefined,
+                });
+
+                if (filters.subcategoryId && matchedCat?.subcategories) {
+                  const matchedSub = matchedCat.subcategories.find(
+                    (s) => s.id === filters.subcategoryId || s.slug === filters.subcategoryId
+                  );
+                  if (matchedSub?.name) {
+                    items.push({ label: matchedSub.name });
+                  }
+                }
+              }
+              return items;
+            })()}
+          />
+        </div>
         {/* Category Pills Bar */}
         <div className="fb-catalog-pills-bar">
           <button type="button" className="fb-category-scroll-btn fb-category-scroll-prev" onClick={() => scrollCategoryPills(-1)} aria-label="Previous product categories">
@@ -402,7 +448,7 @@ export const ProductsPage: React.FC = () => {
             ))}
             <button
               type="button"
-              onClick={resetFilters}
+              onClick={handleResetAllFilters}
               className="fb-clear-all-chips-btn"
             >
               Clear All
@@ -482,7 +528,7 @@ export const ProductsPage: React.FC = () => {
         </aside>
 
         {/* Right Product Grid & Pagination */}
-        <main className="fb-catalog-grid-section">
+        <div className="fb-catalog-grid-section">
           {isError ? (
             <div className="fb-error-container">
               <p>Unable to load products. Please check your internet connection.</p>
@@ -520,7 +566,7 @@ export const ProductsPage: React.FC = () => {
               />
             </div>
           )}
-        </main>
+        </div>
       </div>
 
       {/* 4. Compare Drawer (Floating bottom bar & modal) */}

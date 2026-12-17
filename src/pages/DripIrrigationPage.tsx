@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { showValidation } from '../components/common/ValidationModal';
 import { Link } from 'react-router-dom';
 import {
@@ -26,6 +26,9 @@ import {
 } from 'lucide-react';
 import './DripIrrigationPage.css';
 import { serviceBookingService } from '../services/serviceBooking.service';
+import { useAuth } from '../hooks/useAuth';
+import { ServiceBookingAuthGate } from '../components/services/ServiceBookingAuthGate';
+import { ServiceBookingSuccessActions } from '../components/services/ServiceBookingSuccessActions';
 
 // Assets
 import heroDripImg from '../assets/drip-dev-hero.jpg';
@@ -42,6 +45,7 @@ interface FaqItem {
 }
 
 export const DripIrrigationPage: React.FC = () => {
+  const { user } = useAuth();
   // Form State
   const [formData, setFormData] = useState({
     farmerName: '',
@@ -70,6 +74,19 @@ export const DripIrrigationPage: React.FC = () => {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    const cleanPhone = (user.phone || '').replace(/\D/g, '').slice(-10);
+    setFormData((prev) => ({
+      ...prev,
+      farmerName: prev.farmerName || user.name || '',
+      mobileNumber: prev.mobileNumber || cleanPhone,
+    }));
+    if (cleanPhone) {
+      setExpertPhone((prev) => prev || cleanPhone);
+    }
+  }, [user]);
 
   // 11 Drip Modules
   const serviceModules = [
@@ -243,19 +260,42 @@ export const DripIrrigationPage: React.FC = () => {
     setIsDragOver(false);
   };
 
+  const filterValidFiles = (files: File[]) => {
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+    const maxBytes = 10 * 1024 * 1024;
+    const valid: File[] = [];
+    for (const file of files) {
+      if (!allowedTypes.has(file.type) && !/\.(jpe?g|png|webp|pdf)$/i.test(file.name)) {
+        alert(`Unsupported file format for "${file.name}". Please upload JPG, PNG, WEBP, or PDF.`);
+        continue;
+      }
+      if (file.size > maxBytes) {
+        alert(`"${file.name}" exceeds the 10 MB file size limit.`);
+        continue;
+      }
+      valid.push(file);
+    }
+    return valid;
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const newFiles = Array.from(e.dataTransfer.files);
-      setUploadedFiles((prev) => [...prev, ...newFiles]);
+      const newFiles = filterValidFiles(Array.from(e.dataTransfer.files));
+      if (newFiles.length > 0) {
+        setUploadedFiles((prev) => [...prev, ...newFiles]);
+      }
     }
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      const newFiles = Array.from(e.target.files);
-      setUploadedFiles((prev) => [...prev, ...newFiles]);
+      const newFiles = filterValidFiles(Array.from(e.target.files));
+      if (newFiles.length > 0) {
+        setUploadedFiles((prev) => [...prev, ...newFiles]);
+      }
+      e.target.value = '';
     }
   };
 
@@ -271,9 +311,16 @@ export const DripIrrigationPage: React.FC = () => {
       return;
     }
     const cleanPhone = formData.mobileNumber.replace(/\D/g, '');
-    if (cleanPhone.length !== 10) {
-      alert('Please enter a valid 10-digit Indian mobile number.');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      alert('Please enter a valid 10-digit Indian mobile number starting with 6–9.');
       return;
+    }
+    if (formData.pumpCapacity.trim() !== '') {
+      const pumpHp = Number(formData.pumpCapacity);
+      if (!Number.isFinite(pumpHp) || pumpHp <= 0) {
+        alert('Pump capacity (HP) must be a positive number.');
+        return;
+      }
     }
     if (!formData.farmLocation.trim()) {
       alert('Please enter your farm location.');
@@ -322,8 +369,8 @@ export const DripIrrigationPage: React.FC = () => {
   const handleExpertCallbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanPhone = expertPhone.replace(/\D/g, '');
-    if (cleanPhone.length !== 10) {
-      alert('Please enter a valid 10-digit Indian mobile number.');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      alert('Please enter a valid 10-digit Indian mobile number starting with 6–9.');
       return;
     }
 
@@ -671,6 +718,7 @@ export const DripIrrigationPage: React.FC = () => {
                     <strong>{formData.cropVariety || 'your crop'}</strong> ({formData.farmSize || 'farm area'}) in{' '}
                     <strong>{formData.farmLocation || 'your location'}</strong>. We will design your hydraulic block plan and call you within 24 hours.
                   </p>
+                  <ServiceBookingSuccessActions reference={bookingReference} />
                   <button
                     type="button"
                     onClick={() => {
@@ -697,6 +745,10 @@ export const DripIrrigationPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
+                <ServiceBookingAuthGate
+                  serviceName="Drip Irrigation"
+                  sectionHash="#drip-plan-form-section"
+                >
                 <form onSubmit={handleSubmitPlan} className="drip-dev-form">
                   {/* Row 1: Farmer Name, Mobile Number, Farm Location */}
                   <div className="drip-dev-row-3">
@@ -719,11 +771,12 @@ export const DripIrrigationPage: React.FC = () => {
                       <input
                         required
                         type="tel"
+                        inputMode="numeric"
                         maxLength={10}
                         placeholder="Enter 10-digit number"
                         value={formData.mobileNumber}
                         onChange={(e) =>
-                          setFormData({ ...formData, mobileNumber: e.target.value.replace(/\D/g, '') })
+                          setFormData({ ...formData, mobileNumber: e.target.value.replace(/\D/g, '').slice(0, 10) })
                         }
                         className="drip-dev-input"
                       />
@@ -759,9 +812,9 @@ export const DripIrrigationPage: React.FC = () => {
                         <option value="">Select size</option>
                         <option value="Less than 1 Acre">Less than 1 Acre</option>
                         <option value="1 - 2 Acres">1 - 2 Acres</option>
-                        <option value="3 - 5 Acres">3 - 5 Acres</option>
+                        <option value="2 - 5 Acres">2 - 5 Acres</option>
                         <option value="5 - 10 Acres">5 - 10 Acres</option>
-                        <option value="10+ Acres">10+ Acres</option>
+                        <option value="Above 10 Acres">Above 10 Acres</option>
                       </select>
                     </div>
 
@@ -815,12 +868,17 @@ export const DripIrrigationPage: React.FC = () => {
                     <div className="drip-dev-field">
                       <label className="drip-dev-label">Pump Capacity (HP)</label>
                       <input
-                        type="text"
+                        type="number"
+                        min="0"
+                        step="0.5"
                         placeholder="Enter pump capacity (HP)"
                         value={formData.pumpCapacity}
-                        onChange={(e) =>
-                          setFormData({ ...formData, pumpCapacity: e.target.value })
-                        }
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '' || Number(val) >= 0) {
+                            setFormData({ ...formData, pumpCapacity: val });
+                          }
+                        }}
                         className="drip-dev-input"
                       />
                     </div>
@@ -881,7 +939,7 @@ export const DripIrrigationPage: React.FC = () => {
                         ref={fileInputRef}
                         type="file"
                         multiple
-                        accept="image/*,application/pdf"
+                        accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                         onChange={handleFileInputChange}
                         style={{ display: 'none' }}
                       />
@@ -892,7 +950,7 @@ export const DripIrrigationPage: React.FC = () => {
                         <p className="drip-dev-upload-prompt">
                           Drag & drop files here or <span>click to browse</span>
                         </p>
-                        <p className="drip-dev-upload-hint">JPG, PNG or PDF (Max. 10 MB)</p>
+                        <p className="drip-dev-upload-hint">JPG, PNG, WEBP or PDF (Max. 10 MB)</p>
                       </div>
                     </div>
 
@@ -949,6 +1007,7 @@ export const DripIrrigationPage: React.FC = () => {
                     )}
                   </button>
                 </form>
+                </ServiceBookingAuthGate>
               )}
             </div>
 
@@ -1126,6 +1185,11 @@ export const DripIrrigationPage: React.FC = () => {
                   </p>
                 </div>
 
+                <ServiceBookingAuthGate
+                  serviceName="Drip Irrigation Specialist Callback"
+                  sectionHash="#drip-plan-form-section"
+                  compact
+                >
                 <form onSubmit={handleExpertCallbackSubmit} className="drip-dev-modal-form">
                   <div className="drip-dev-field">
                     <label className="drip-dev-label">Mobile Number *</label>
@@ -1157,6 +1221,7 @@ export const DripIrrigationPage: React.FC = () => {
                     <span>Available Mon - Sat (8:00 AM - 7:00 PM)</span>
                   </div>
                 </form>
+                </ServiceBookingAuthGate>
               </div>
             )}
           </div>

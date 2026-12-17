@@ -49,7 +49,7 @@ export const FaqPage: React.FC = () => {
         </div>
       </section>
 
-      <main className="faq-main">
+      <div className="faq-main">
         <div className="faq-category-tabs" aria-label="FAQ categories">
           {categories.map((category) => (
             <button key={category} type="button" className={activeCategory === category ? 'active' : ''} onClick={() => setActiveCategory(category)}>{category}</button>
@@ -81,7 +81,7 @@ export const FaqPage: React.FC = () => {
             <a href="mailto:support@AgriEra.in"><Mail size={15} /> support@AgriEra.in</a>
           </aside>
         </div>
-      </main>
+      </div>
     </div>
   );
 };

@@ -3,7 +3,6 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Clock,
-  Sprout,
   Search,
   CheckCircle2,
   Share2,
@@ -319,7 +318,7 @@ export const BlogDetailPage: React.FC = () => {
             {/* 2. Categories List Card (Dynamic from Database) */}
             <div className="blog-sidebar-card">
               <h3 className="blog-sidebar-title">
-                Categories <Sprout size={18} style={{ color: '#78B833' }} />
+                Categories
               </h3>
               <ul className="blog-sidebar-cat-list">
                 {categories.map((cat) => {
@@ -401,7 +400,7 @@ export const BlogDetailPage: React.FC = () => {
         {relatedArticles.length > 0 && (
           <section className="blog-related-section">
             <h2 className="blog-related-title">
-              Related Articles <Sprout size={24} style={{ color: '#78B833' }} />
+              Related Articles
             </h2>
 
             <div className="blog-related-grid">

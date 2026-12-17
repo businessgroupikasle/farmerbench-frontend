@@ -45,7 +45,7 @@ export const ServicesCTA: React.FC<ServicesCTAProps> = ({
           </button>
 
           <a
-            href="tel:+9193607 63060"
+            href="tel:+919360763060"
             className="services-compact-btn-secondary"
             id="compact-cta-call-btn"
           >

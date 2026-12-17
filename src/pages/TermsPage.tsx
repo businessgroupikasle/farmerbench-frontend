@@ -39,7 +39,7 @@ export const TermsPage: React.FC = () => (
         {sections.map((section) => <a href={`#${section.id}`} key={section.id}>{section.title.replace(/^\d+\. /, '')}</a>)}
       </aside>
 
-      <main className="terms-content">
+      <div className="terms-content">
         <div className="terms-intro">
           <p>These Terms &amp; Conditions form an agreement between you and <strong>AgriEra</strong> regarding your use of our website, agricultural marketplace, and farm-related services.</p>
         </div>
@@ -55,8 +55,7 @@ export const TermsPage: React.FC = () => (
           <div><a href="mailto:support@AgriEra.in"><Mail size={16} /> support@AgriEra.in</a><span><MapPin size={16} /> Coimbatore, Tamil Nadu, India</span></div>
           <Link to="/contact">Contact Us</Link>
         </section>
-        <p className="terms-legal-note">This page is a general business template and should be reviewed by qualified legal counsel before production use.</p>
-      </main>
+      </div>
     </div>
   </div>
 );

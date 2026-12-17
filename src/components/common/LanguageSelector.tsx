@@ -120,7 +120,9 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ className = 
                       <span className="agri-lang-item-flag">{lang.flag}</span>
                       <div className="agri-lang-item-names">
                         <span className="agri-lang-item-native">{lang.nativeName}</span>
-                        <span className="agri-lang-item-english">{lang.name}</span>
+                        {lang.name.toLowerCase() !== lang.nativeName.toLowerCase() && (
+                          <span className="agri-lang-item-english">{lang.name}</span>
+                        )}
                       </div>
                     </div>
                     {isActive && (

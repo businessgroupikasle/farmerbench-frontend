@@ -41,7 +41,7 @@ export const ReturnPolicyPage: React.FC = () => {
         {sections.map((section) => <a href={`#${section.id}`} key={section.id}>{section.title.replace(/^\d+\. /, '')}</a>)}
       </aside>
 
-      <main className="terms-content">
+      <div className="terms-content">
         <div className="terms-intro">
           <p><strong>Our return commitment:</strong> If an eligible order arrives damaged, defective, or incorrect, tell us promptly and we will work toward a fair resolution.</p>
         </div>
@@ -58,8 +58,7 @@ export const ReturnPolicyPage: React.FC = () => {
           <div><a href="mailto:support@AgriEra.in"><Mail size={16} /> support@AgriEra.in</a><span><MapPin size={16} /> Coimbatore, Tamil Nadu, India</span></div>
           <Link to="/contact">Contact Return Support</Link>
         </section>
-        <p className="terms-legal-note">This policy is a general business template and should be reviewed by qualified legal counsel before production use.</p>
-      </main>
+      </div>
     </div>
   </div>
   );

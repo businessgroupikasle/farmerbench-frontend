@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Sprout,
   Leaf,
@@ -13,7 +14,6 @@ import {
   ShieldCheck,
   Truck,
   CheckCircle2,
-  Navigation,
   ExternalLink,
   AlertCircle,
 } from 'lucide-react';
@@ -140,7 +140,6 @@ export const ContactPage: React.FC = () => {
           {/* Left Card: Get In Touch Form */}
           <div className="contact-card">
             <div className="contact-card-header">
-              <Sprout size={24} style={{ color: '#78B833' }} />
               <h2 className="contact-card-title">Get In Touch</h2>
             </div>
             <p className="contact-card-subtitle">
@@ -273,7 +272,12 @@ export const ContactPage: React.FC = () => {
 
                 <div className="contact-security-text">
                   <Lock size={14} style={{ color: '#78B833' }} />
-                  <span>Your information is safe with us. We never share your details.</span>
+                  <span>
+                    Your information is handled securely in accordance with our{' '}
+                    <Link to="/privacy" style={{ color: '#166534', textDecoration: 'underline', fontWeight: 600 }}>
+                      Privacy Policy
+                    </Link>.
+                  </span>
                 </div>
               </form>
             )}
@@ -282,7 +286,6 @@ export const ContactPage: React.FC = () => {
           {/* Right Card: Contact Information */}
           <div className="contact-card">
             <div className="contact-card-header">
-              <Sprout size={24} style={{ color: '#78B833' }} />
               <h2 className="contact-card-title">Contact Information</h2>
             </div>
             <div style={{ height: '1.25rem' }} />
@@ -295,7 +298,7 @@ export const ContactPage: React.FC = () => {
                 </div>
                 <div>
                   <p className="contact-info-heading">Call Us</p>
-                  <a href="tel:+9193607 63060" className="contact-info-value">+91 93607 63060</a>
+                  <a href="tel:+919360763060" className="contact-info-value">+91 93607 63060</a>
                   <p className="contact-info-subtext">Mon - Sat (9:00 AM - 6:00 PM)</p>
                 </div>
               </div>
@@ -391,29 +394,11 @@ export const ContactPage: React.FC = () => {
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />
-
-            {/* Location floating badge overlay */}
-            <div className="contact-map-floating-badge">
-              <div className="contact-pin-badge">
-                <Sprout size={14} style={{ color: '#88CF3A' }} />
-                <span>AgriEra HQ • Coimbatore</span>
-              </div>
-              <a
-                href="https://www.google.com/maps/search/?api=1&query=123%2C+Green+Fields%2C+Coimbatore+641001%2C+Tamil+Nadu%2C+India"
-                target="_blank"
-                rel="noreferrer"
-                className="contact-map-directions-btn"
-              >
-                <Navigation size={13} />
-                <span>Directions</span>
-              </a>
-            </div>
           </div>
 
           {/* Right: Visit Us & Office Hours */}
           <div className="contact-card">
             <div className="contact-card-header">
-              <Sprout size={24} style={{ color: '#78B833' }} />
               <h2 className="contact-card-title">Visit Us</h2>
             </div>
             <p className="contact-card-subtitle" style={{ marginBottom: '1rem' }}>

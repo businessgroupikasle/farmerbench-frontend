@@ -1,0 +1,73 @@
+.agriera-breadcrumb {
+  margin-bottom: 1.25rem;
+}
+
+.agriera-breadcrumb-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.agriera-breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.agriera-breadcrumb-link {
+  color: #4b5563;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.18s ease;
+  white-space: nowrap;
+}
+
+.agriera-breadcrumb-link:hover {
+  color: #15803d;
+  text-decoration: underline;
+}
+
+.agriera-breadcrumb-sep {
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.agriera-breadcrumb-current {
+  color: #15803d;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .agriera-breadcrumb {
+    margin-bottom: 0.85rem;
+  }
+
+  .agriera-breadcrumb-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    gap: 0.25rem;
+    font-size: 0.78rem;
+  }
+
+  .agriera-breadcrumb-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .agriera-breadcrumb-item {
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+
+  .agriera-breadcrumb-current {
+    max-width: 200px;
+  }
+}

@@ -767,7 +767,18 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             <div style={{ textAlign: 'right', minWidth: '150px' }}>
               <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Payment Mode:</span>
               <div style={{ fontWeight: 700, color: '#0F4726', marginTop: '2px' }}>
-                {order?.paymentMethod === 'CASH_ON_DELIVERY' ? 'Cash on Delivery' : 'Online / UPI (Razorpay)'}
+                {order?.paymentMethod === 'CASH_ON_DELIVERY'
+                  ? 'Cash on Delivery'
+                  : order?.paymentMethod === 'RAZORPAY'
+                    ? (() => {
+                        const detail = String(order?.payment?.methodDetail || '').toLowerCase();
+                        if (detail === 'card') return 'Razorpay - Card';
+                        if (detail === 'upi') return 'Razorpay - UPI';
+                        if (detail === 'netbanking') return 'Razorpay - NetBanking';
+                        if (detail === 'wallet') return 'Razorpay - Wallet';
+                        return detail ? `Razorpay - ${detail.charAt(0).toUpperCase() + detail.slice(1)}` : 'Razorpay';
+                      })()
+                    : order?.paymentMethod || 'Online Payment'}
               </div>
             </div>
           </div>

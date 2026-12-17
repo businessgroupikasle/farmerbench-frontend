@@ -129,7 +129,6 @@ export const BlogList: React.FC = () => {
         {/* Empty State */}
         {!isLoading && posts.length === 0 && (
           <div className="blog-empty-state">
-            <div className="blog-empty-icon">🌾</div>
             <h3>No articles found</h3>
             <p>We couldn't find any articles matching your search or selected category.</p>
             <button onClick={handleResetFilters} className="btn btn-secondary btn-sm" style={{ marginTop: '0.75rem' }}>

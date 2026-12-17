@@ -41,7 +41,7 @@ export const ShippingPolicyPage: React.FC = () => {
         {sections.map((section) => <a href={`#${section.id}`} key={section.id}>{section.title.replace(/^\d+\. /, '')}</a>)}
       </aside>
 
-      <main className="terms-content">
+      <div className="terms-content">
         <div className="terms-intro">
           <p><strong>Our delivery commitment:</strong> We carefully prepare agricultural products and work with delivery partners to get every eligible order to you safely and as quickly as practical.</p>
         </div>
@@ -60,7 +60,7 @@ export const ShippingPolicyPage: React.FC = () => {
           <div><a href="mailto:support@AgriEra.in"><Mail size={16} /> support@AgriEra.in</a><span><MapPin size={16} /> Coimbatore, Tamil Nadu, India</span></div>
           <Link to="/contact">Contact Shipping Support</Link>
         </section>
-      </main>
+      </div>
     </div>
   </div>
   );

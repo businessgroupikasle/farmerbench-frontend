@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { showValidation } from '../components/common/ValidationModal';
 import { Link } from 'react-router-dom';
 import {
@@ -28,6 +28,9 @@ import {
 } from 'lucide-react';
 import './WellDevelopmentPage.css';
 import { serviceBookingService } from '../services/serviceBooking.service';
+import { useAuth } from '../hooks/useAuth';
+import { ServiceBookingAuthGate } from '../components/services/ServiceBookingAuthGate';
+import { ServiceBookingSuccessActions } from '../components/services/ServiceBookingSuccessActions';
 
 // Assets
 import heroWellImg from '../assets/well-dev-hero.jpg';
@@ -41,6 +44,7 @@ interface FaqItem {
 }
 
 export const WellDevelopmentPage: React.FC = () => {
+  const { user } = useAuth();
   // Form State
   const [formData, setFormData] = useState({
     farmerName: '',
@@ -69,6 +73,19 @@ export const WellDevelopmentPage: React.FC = () => {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    const cleanPhone = (user.phone || '').replace(/\D/g, '').slice(-10);
+    setFormData((prev) => ({
+      ...prev,
+      farmerName: prev.farmerName || user.name || '',
+      mobileNumber: prev.mobileNumber || cleanPhone,
+    }));
+    if (cleanPhone) {
+      setExpertPhone((prev) => prev || cleanPhone);
+    }
+  }, [user]);
 
   // 10 Water Development Modules
   const serviceModules = [
@@ -636,6 +653,7 @@ export const WellDevelopmentPage: React.FC = () => {
                     Thank you, <strong>{formData.farmerName || 'Farmer'}</strong>. Our water engineering team has received your assessment booking for{' '}
                     <strong>{formData.farmLocation || 'your farm'}</strong>. We will review regional aquifer data and call you within 24 hours to schedule the site visit.
                   </p>
+                  <ServiceBookingSuccessActions reference={bookingReference} />
                   <button
                     type="button"
                     onClick={() => {
@@ -662,6 +680,10 @@ export const WellDevelopmentPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
+                <ServiceBookingAuthGate
+                  serviceName="Well & Borewell Development"
+                  sectionHash="#water-assessment-form-section"
+                >
                 <form onSubmit={handleSubmitAssessment} className="well-dev-form">
                   {/* Row 1: Farmer Name & Mobile Number */}
                   <div className="well-dev-row-2">
@@ -820,7 +842,7 @@ export const WellDevelopmentPage: React.FC = () => {
                           ref={fileInputRef}
                           type="file"
                           multiple
-                          accept="image/*,application/pdf"
+                          accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                           onChange={handleFileInputChange}
                           style={{ display: 'none' }}
                         />
@@ -830,6 +852,9 @@ export const WellDevelopmentPage: React.FC = () => {
                         <div className="well-dev-upload-text">
                           <p className="well-dev-upload-prompt">
                             Drag & drop photos here or <span>click to browse</span>
+                          </p>
+                          <p className="well-dev-upload-hint" style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.2rem 0 0' }}>
+                            Supported formats: JPG, PNG, WEBP or PDF
                           </p>
                         </div>
                       </div>
@@ -861,6 +886,7 @@ export const WellDevelopmentPage: React.FC = () => {
                       <label className="well-dev-label">Preferred Inspection Date</label>
                       <input
                         type="date"
+                        min={new Date().toISOString().split('T')[0]}
                         value={formData.inspectionDate}
                         onChange={(e) =>
                           setFormData({ ...formData, inspectionDate: e.target.value })
@@ -903,6 +929,7 @@ export const WellDevelopmentPage: React.FC = () => {
                     )}
                   </button>
                 </form>
+                </ServiceBookingAuthGate>
               )}
             </div>
 
@@ -1081,6 +1108,11 @@ export const WellDevelopmentPage: React.FC = () => {
                   </p>
                 </div>
 
+                <ServiceBookingAuthGate
+                  serviceName="Water & Well Expert Callback"
+                  sectionHash="#water-assessment-form-section"
+                  compact
+                >
                 <form onSubmit={handleExpertCallbackSubmit} className="well-dev-modal-form">
                   <div className="well-dev-field">
                     <label className="well-dev-label">Mobile Number *</label>
@@ -1112,6 +1144,7 @@ export const WellDevelopmentPage: React.FC = () => {
                     <span>Available Mon - Sat (8:00 AM - 7:00 PM)</span>
                   </div>
                 </form>
+                </ServiceBookingAuthGate>
               </div>
             )}
           </div>

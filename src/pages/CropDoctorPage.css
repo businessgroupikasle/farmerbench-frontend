@@ -389,10 +389,9 @@
   font-weight: 800;
   color: #17251E;
   margin: 0 0 0.2rem 0;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  white-space: normal;
+  overflow: visible;
 }
 
 .crop-doctor-step-caption {
@@ -1522,19 +1521,19 @@
 
   .crop-doctor-step-heading {
     font-size: 0.74rem !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    line-height: 1.2 !important;
-    margin-bottom: 1px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.25 !important;
+    margin-bottom: 2px !important;
   }
 
   .crop-doctor-step-caption {
     font-size: 0.64rem !important;
-    line-height: 1.2 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
   }
 
   .crop-doctor-workflow-dots {

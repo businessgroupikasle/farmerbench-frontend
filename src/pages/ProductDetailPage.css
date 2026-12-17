@@ -3136,10 +3136,23 @@
   body.pdp-mobile-active .fb-chat-widget-container {
     bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
   }
+
+  .app-shell.is-pdp-view:has(.pdp-mobile-footer) > .AgriEra-footer {
+    display: none;
+  }
+
+  .pdp-mobile-footer {
+    display: block;
+    margin-top: 1.5rem;
+    padding-bottom: 76px;
+  }
 }
 
 /* 3. Maintain Existing Desktop Layout */
 @media (min-width: 769px) {
+  .pdp-mobile-footer {
+    display: none;
+  }
   html.pdp-mobile-active,
   body.pdp-mobile-active {
     height: auto !important;

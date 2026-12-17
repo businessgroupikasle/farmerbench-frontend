@@ -204,6 +204,7 @@ export const ProductFilters: React.FC = () => {
             <span className="fb-currency-prefix">₹</span>
             <input
               type="number"
+              aria-label="Minimum price in rupees"
               placeholder="Min"
               min="0"
               value={filters.minPrice ?? ''}
@@ -221,6 +222,7 @@ export const ProductFilters: React.FC = () => {
             <span className="fb-currency-prefix">₹</span>
             <input
               type="number"
+              aria-label="Maximum price in rupees"
               placeholder="Max"
               min="0"
               value={filters.maxPrice ?? ''}

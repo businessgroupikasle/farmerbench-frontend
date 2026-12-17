@@ -3,6 +3,8 @@ import { CalendarDays, CheckCircle2, Droplets, Leaf, MapPin, Mountain, Sprout, U
 import farmHero from '../assets/farm-dev-hero.jpg';
 import { serviceBookingService } from '../services/serviceBooking.service';
 import { useAuth } from '../hooks/useAuth';
+import { ServiceBookingAuthGate } from '../components/services/ServiceBookingAuthGate';
+import { ServiceBookingSuccessActions } from '../components/services/ServiceBookingSuccessActions';
 import { postalCodeService } from '../services/postalCode.service';
 import './CropCalendarPage.css';
 
@@ -116,10 +118,11 @@ export const CropCalendarPage: React.FC = () => {
       <div className="crop-calendar-hero__shade" aria-hidden="true" />
       <div className="crop-calendar-hero__content"><div className="crop-calendar-hero__icon"><CalendarDays size={42} /></div><div className="crop-calendar-hero__copy"><h1 id="crop-calendar-title">Crop Calendar</h1><p className="crop-calendar-hero__tagline">Plan Smart. Grow Better.</p><p className="crop-calendar-hero__description">Get a customized crop calendar based on your location, crop, and season.</p></div></div>
     </section>
-    <section className="crop-calendar-builder">
+    <section id="crop-calendar-form-section" className="crop-calendar-builder">
       <div className="crop-calendar-form-card">
         <header className="crop-calendar-form-header"><div><h2>Get Your Crop Calendar</h2><p>Fill in the details below to get a personalized crop calendar with important activities, timelines and expert recommendations.</p></div><div className="crop-calendar-form-art"><CalendarDays size={54} /><Leaf size={25} /></div></header>
-        {reference ? <div className="crop-calendar-success"><CheckCircle2 size={54} /><h3>Request Saved Successfully!</h3><p>Your crop calendar request is now available in the admin dashboard.</p><strong>Reference: {reference}</strong><button type="button" onClick={() => { setReference(''); setForm({ ...initialForm, name: user?.name || '', email: user?.email || '', phone: (user?.phone || '').replace(/\D/g, '').slice(-10) }); }}>Create Another Calendar</button></div> :
+        {reference ? <div className="crop-calendar-success"><CheckCircle2 size={54} /><h3>Request Saved Successfully!</h3><p>Your crop calendar request is now available in the admin dashboard.</p><strong>Reference: {reference}</strong><ServiceBookingSuccessActions reference={reference} /><button type="button" onClick={() => { setReference(''); setForm({ ...initialForm, name: user?.name || '', email: user?.email || '', phone: (user?.phone || '').replace(/\D/g, '').slice(-10) }); }}>Create Another Calendar</button></div> :
+        <ServiceBookingAuthGate serviceName="Crop Calendar" sectionHash="#crop-calendar-form-section">
         <form onSubmit={submit} className="crop-calendar-form">
           <div className="crop-calendar-field"><div className="crop-calendar-label"><Users /><label>Full Name <em>*</em></label></div><input required type="text" value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="Enter your full name" autoComplete="name" /></div>
           <div className="crop-calendar-field"><div className="crop-calendar-label"><Leaf /><label>Email Address <em>*</em></label></div><input required type="email" value={form.email} onChange={(e) => update('email', e.target.value)} placeholder="Enter your email address" autoComplete="email" /></div>
@@ -137,7 +140,8 @@ export const CropCalendarPage: React.FC = () => {
           <FormSelect icon={<Droplets />} label="Irrigation Type (Optional)" value={form.irrigationType} onChange={(v) => update('irrigationType', v)} placeholder="Select Irrigation Type" options={['Rainfed', 'Drip Irrigation', 'Sprinkler Irrigation', 'Canal Irrigation', 'Borewell / Tube Well']} />
           {error && <p className="crop-calendar-error">{error}</p>}
           <button className="crop-calendar-submit" type="submit" disabled={submitting}><CalendarDays size={17} /> {submitting ? 'Saving Request...' : 'Generate Crop Calendar'}</button>
-        </form>}
+        </form>
+        </ServiceBookingAuthGate>}
       </div>
     </section>
   </div>;

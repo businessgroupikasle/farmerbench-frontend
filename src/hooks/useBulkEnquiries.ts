@@ -3,6 +3,19 @@ import { bulkEnquiryService, BulkEnquiryStatus } from '../services/bulkEnquiry.s
 
 export const BULK_ENQUIRIES_QUERY_KEY = ['bulk-enquiries'] as const;
 
+export const MY_BULK_ENQUIRIES_QUERY_KEY = ['bulk-enquiries', 'mine'] as const;
+
+export const useMyBulkEnquiries = (enabled = true) =>
+  useQuery({
+    queryKey: [...MY_BULK_ENQUIRIES_QUERY_KEY],
+    queryFn: async () => {
+      const response = await bulkEnquiryService.getMine();
+      return response.data || [];
+    },
+    enabled,
+    staleTime: 30000,
+  });
+
 export const useBulkEnquiries = (enabled = true) =>
   useQuery({
     queryKey: [...BULK_ENQUIRIES_QUERY_KEY],

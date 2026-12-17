@@ -100,6 +100,13 @@ export const serviceBookingService = {
   async getMyBookings(): Promise<ApiResponse<ServiceBookingRecord[]>> {
     return apiClient.get('/service-bookings/mine');
   },
+
+  /**
+   * Signed-in user: Track a single service booking by reference number
+   */
+  async trackByReference(reference: string): Promise<ApiResponse<ServiceBookingRecord>> {
+    return apiClient.get(`/service-bookings/track/${encodeURIComponent(reference.trim().toUpperCase())}`);
+  },
   /**
    * Admin: List all bookings with search, status filtering, and pagination
    */

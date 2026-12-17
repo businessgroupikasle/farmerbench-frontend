@@ -9,6 +9,8 @@ import {
   LogOut,
   CheckCircle2,
   Stethoscope,
+  ClipboardList,
+  PackageCheck,
   X,
   ChevronRight,
 } from 'lucide-react';
@@ -20,6 +22,8 @@ export interface DashboardMobileBarProps {
   ordersCount: number;
   wishlistCount: number;
   doctorRequestsCount?: number;
+  serviceRequestsCount?: number;
+  bulkEnquiriesCount?: number;
   onOpenMenu: () => void;
 }
 
@@ -29,6 +33,8 @@ export const DashboardMobileBar: React.FC<DashboardMobileBarProps> = ({
   ordersCount = 0,
   wishlistCount = 0,
   doctorRequestsCount = 0,
+  serviceRequestsCount = 0,
+  bulkEnquiriesCount = 0,
   onOpenMenu,
 }) => {
   const displayName = user?.name || 'Farmer Member';
@@ -39,13 +45,15 @@ export const DashboardMobileBar: React.FC<DashboardMobileBarProps> = ({
     orders: 'My Orders',
     wishlist: 'Wishlist',
     reviews: 'My Reviews',
+    'service-requests': 'My Service Requests',
+    'bulk-enquiries': 'My Bulk Enquiries',
     'crop-doctor': 'Crop Doctor Requests',
     addresses: 'Addresses',
     profile: 'Profile & Security',
   };
 
   const activeLabel = tabLabels[activeTab] || 'Dashboard';
-  const totalBadges = ordersCount + wishlistCount + doctorRequestsCount;
+  const totalBadges = ordersCount + wishlistCount + doctorRequestsCount + serviceRequestsCount + bulkEnquiriesCount;
 
   return (
     <div
@@ -88,6 +96,8 @@ interface DashboardSidebarProps {
   ordersCount: number;
   wishlistCount: number;
   doctorRequestsCount?: number;
+  serviceRequestsCount?: number;
+  bulkEnquiriesCount?: number;
   isMobileOpen?: boolean;
   setIsMobileOpen?: (open: boolean) => void;
 }
@@ -100,6 +110,8 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
   ordersCount = 0,
   wishlistCount = 0,
   doctorRequestsCount = 0,
+  serviceRequestsCount = 0,
+  bulkEnquiriesCount = 0,
   isMobileOpen: controlledMobileOpen,
   setIsMobileOpen: setControlledMobileOpen,
 }) => {
@@ -116,6 +128,8 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
     { id: 'orders', label: 'My Orders', icon: <Package size={18} />, badge: ordersCount },
     { id: 'wishlist', label: 'Wishlist', icon: <Heart size={18} />, badge: wishlistCount },
     { id: 'reviews', label: 'My Reviews', icon: <Star size={18} /> },
+    { id: 'service-requests', label: 'My Service Requests', icon: <ClipboardList size={18} />, badge: serviceRequestsCount },
+    { id: 'bulk-enquiries', label: 'My Bulk Enquiries', icon: <PackageCheck size={18} />, badge: bulkEnquiriesCount },
     { id: 'crop-doctor', label: 'Crop Doctor Requests', icon: <Stethoscope size={18} />, badge: doctorRequestsCount },
     { id: 'addresses', label: 'Addresses', icon: <MapPin size={18} /> },
     { id: 'profile', label: 'Profile & Security', icon: <Shield size={18} /> },

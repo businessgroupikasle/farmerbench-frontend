@@ -6,15 +6,15 @@ import gardenWomanImg from '../../assets/about-garden-woman-pot.jpeg';
 
 export const AboutDreamGarden: React.FC = () => {
   const leftFeatures = [
-    'House Landscape',
-    'Lawn mowing & cleaning',
-    'Green House Nursery',
+    'Farm Layout Planning',
+    'Soil & Water Management',
+    'Greenhouse Nursery',
   ];
 
   const rightFeatures = [
-    'Rooftop Gardening',
-    'Indoor Plantation',
-    'Vegetable Gardening',
+    'Terrace & Kitchen Farming',
+    'Organic Crop Advisory',
+    'Drip & Micro-Irrigation',
   ];
 
   return (
@@ -76,18 +76,18 @@ export const AboutDreamGarden: React.FC = () => {
                 />
               </svg>
             </div>
-            <span className="about-garden-tag-text">About Gardening</span>
+            <span className="about-garden-tag-text">Agricultural Solutions</span>
           </div>
 
           {/* Heading */}
           <h2 className="about-garden-title">
-            We'll Help You To Create<br />
-            Your Dream Garden
+            Helping Farmers Build<br />
+            Thriving, Productive Farms
           </h2>
 
           {/* Description */}
           <p className="about-garden-desc">
-            Backed by decades of hands-on experience, our skilled team delivers personalized landscaping solutions that combine beauty, functionality, and long-lasting value. Let us elevate your surroundings with confidence and care.
+            Backed by hands-on agronomy expertise, our team supports modern Indian farms and home growers with practical field planning, irrigation design, and sustainable crop care for lasting yield value.
           </p>
 
           {/* 2-Column Feature Checklist Card with Left Green Accent Bar */}

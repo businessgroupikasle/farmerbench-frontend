@@ -206,7 +206,9 @@ export const CompareDrawer: React.FC = () => {
                           {prod.attributes?.packSize ||
                             prod.attributes?.unit ||
                             prod.attributes?.weight ||
-                            'Standard Commercial Pack'}
+                            prod.attributes?.variants?.[0]?.label ||
+                            prod.attributes?.variants?.[0]?.packSize ||
+                            '—'}
                         </span>
                       </td>
                     ))}

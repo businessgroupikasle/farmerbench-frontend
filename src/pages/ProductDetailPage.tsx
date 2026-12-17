@@ -28,7 +28,10 @@ import {
 import { getUploadUrl } from '../utils/image';
 import { postalCodeService } from '../services/postalCode.service';
 import { ProductShareModal } from '../components/product/ProductShareModal';
+import { ProductImageLightbox } from '../components/product/ProductImageLightbox';
 import { BulkOrderForm } from '../components/product/BulkOrderForm';
+import { Breadcrumb, type BreadcrumbItem } from '../components/common/Breadcrumb';
+import { Footer } from '../components/common/Footer';
 import './ProductDetailPage.css';
 
 export const ProductDetailPage: React.FC = () => {
@@ -98,15 +101,17 @@ export const ProductDetailPage: React.FC = () => {
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Lock body scroll on mobile for full-screen fixed product layout
+  // Lock body scroll on mobile for full-screen fixed product layout when product view is active
+  const hasProductView = !isLoading && !isError && Boolean(product);
   useEffect(() => {
+    if (!hasProductView) return;
     document.body.classList.add('pdp-mobile-active');
     document.documentElement.classList.add('pdp-mobile-active');
     return () => {
       document.body.classList.remove('pdp-mobile-active');
       document.documentElement.classList.remove('pdp-mobile-active');
     };
-  }, []);
+  }, [hasProductView]);
 
   // Reset scroll position of the middle container when product changes
   useEffect(() => {
@@ -150,6 +155,86 @@ export const ProductDetailPage: React.FC = () => {
     };
   }, []);
 
+  // Dynamic Product SEO & JSON-LD structured data
+  useEffect(() => {
+    if (!product) return;
+    const canonicalUrl = `https://agriera.in/product/${product.slug || product.id}`;
+    const cleanDescription = (product.description || '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 155);
+    const pageTitle = `${product.title} | AgriEra`;
+
+    document.title = pageTitle;
+
+    const setMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    setMeta('name', 'description', cleanDescription || `${product.title} at AgriEra.`);
+    setMeta('property', 'og:type', 'product');
+    setMeta('property', 'og:title', pageTitle);
+    setMeta('property', 'og:description', cleanDescription || `${product.title} at AgriEra.`);
+    setMeta('property', 'og:url', canonicalUrl);
+
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
+
+    const effectivePrice =
+      product.discountPrice && product.discountPrice > 0
+        ? Math.min(product.price, product.discountPrice)
+        : product.price;
+
+    const productJsonLd: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.title,
+      description: cleanDescription,
+      url: canonicalUrl,
+      brand: { '@type': 'Brand', name: 'AgriEra' },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'INR',
+        price: effectivePrice,
+        availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        url: canonicalUrl,
+      },
+    };
+
+    if (product.numReviews > 0 && product.rating > 0) {
+      productJsonLd.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: product.rating,
+        reviewCount: product.numReviews,
+      };
+    }
+
+    let ldScript = document.getElementById('agriera-product-jsonld') as HTMLScriptElement | null;
+    if (!ldScript) {
+      ldScript = document.createElement('script');
+      ldScript.id = 'agriera-product-jsonld';
+      ldScript.type = 'application/ld+json';
+      document.head.appendChild(ldScript);
+    }
+    ldScript.textContent = JSON.stringify(productJsonLd);
+
+    return () => {
+      document.getElementById('agriera-product-jsonld')?.remove();
+    };
+  }, [product]);
+
   // Review Form state
   const [newRating, setNewRating] = useState(0);
   const [newComment, setNewComment] = useState('');
@@ -160,6 +245,7 @@ export const ProductDetailPage: React.FC = () => {
   const [isExpertModalOpen, setIsExpertModalOpen] = useState(false);
   const [expertSubmitted, setExpertSubmitted] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   if (isLoading) {
     return <LoadingSpinner fullPage message="Loading AgriEra catalog product..." />;
@@ -189,10 +275,10 @@ export const ProductDetailPage: React.FC = () => {
       const mrp = hasDiscount ? Math.max(rawMrp, rawSellingPrice) : rawMrp;
       const sellingPrice = hasDiscount ? Math.min(rawMrp, rawSellingPrice) : rawSellingPrice;
       const stock = Number(found.stock) ?? product.stock;
-      const sku = found.sku || (product.slug
-        ? `GL-GB-${product.slug.slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '')}-${size.replace(/[^A-Z0-9]/g, '').toUpperCase()}`
-        : `GL-GB-${product.id.slice(0, 6).toUpperCase()}-${size.replace(/[^A-Z0-9]/g, '').toUpperCase()}`);
-      return { label: size, mrp, sellingPrice, stock, sku, variantId: found.id || found.variantId || sku };
+      const sku = typeof found.sku === 'string' && found.sku.trim()
+        ? found.sku.trim()
+        : (typeof attrs.sku === 'string' && attrs.sku.trim() ? attrs.sku.trim() : '');
+      return { label: size, mrp, sellingPrice, stock, sku, variantId: found.id || found.variantId || (sku || size) };
     }
 
     // 2. Intelligent proportional fallback pricing based on size string
@@ -223,15 +309,16 @@ export const ProductDetailPage: React.FC = () => {
 
     const mrp = clean === '1kg' && baseMrp === 520 ? 950 : clean === '5kg' && baseMrp === 520 ? 4200 : Math.round(baseMrp * multiplier);
     const sellingPrice = clean === '1kg' && baseSelling === 475 ? 850 : clean === '5kg' && baseSelling === 475 ? 3800 : Math.round(baseSelling * multiplier);
-    const sku = product.slug
-      ? `GL-GB-${product.slug.slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '')}-${size.replace(/[^A-Z0-9]/g, '').toUpperCase()}`
-      : `GL-GB-${product.id.slice(0, 6).toUpperCase()}-${size.replace(/[^A-Z0-9]/g, '').toUpperCase()}`;
+    const sku = typeof attrs.sku === 'string' && attrs.sku.trim() ? attrs.sku.trim() : '';
 
     // This is a legacy pack-size option, not a persisted database variant.
     return { label: size, mrp, sellingPrice, stock: stockCount, sku, variantId: undefined };
   };
 
-  const selectedVariant = getPackSizeVariant(selectedPackSize);
+  const effectivePackSize = availablePackSizes.includes(selectedPackSize)
+    ? selectedPackSize
+    : (availablePackSizes[0] || '500 g');
+  const selectedVariant = getPackSizeVariant(effectivePackSize);
   const currentPrice = selectedVariant.sellingPrice;
   const currentMrp = selectedVariant.mrp;
   const currentStock = selectedVariant.stock;
@@ -291,7 +378,7 @@ export const ProductDetailPage: React.FC = () => {
       },
       quantity,
       {
-        packSize: selectedPackSize,
+        packSize: effectivePackSize,
         variantId: selectedVariant.variantId,
         price: currentPrice,
         mrp: currentMrp,
@@ -310,7 +397,7 @@ export const ProductDetailPage: React.FC = () => {
       },
       quantity,
       {
-        packSize: selectedPackSize,
+        packSize: effectivePackSize,
         variantId: selectedVariant.variantId,
         price: currentPrice,
         mrp: currentMrp,
@@ -462,19 +549,34 @@ export const ProductDetailPage: React.FC = () => {
       <div className="pdp-scrollable-content" ref={scrollContainerRef}>
         <div className="pdp-wrapper animate-fade-in">
       {/* 1. Breadcrumbs */}
-      <nav className="pdp-breadcrumbs" aria-label="Breadcrumb">
-        <Link to="/">Home</Link>
-        <span className="pdp-breadcrumbs-sep">/</span>
-        <Link to="/products">Products</Link>
-        {product.category && (
-          <>
-            <span className="pdp-breadcrumbs-sep">/</span>
-            <Link to={`/products?category=${product.category.slug}`}>{product.category.name}</Link>
-          </>
-        )}
-        <span className="pdp-breadcrumbs-sep">/</span>
-        <span className="pdp-breadcrumbs-current">{product.title}</span>
-      </nav>
+      <Breadcrumb
+        emitJsonLd
+        items={(() => {
+          const items: BreadcrumbItem[] = [
+            { label: 'Home', to: '/' },
+            { label: 'Products', to: '/products' },
+          ];
+          const categoryKey = product.category?.slug || product.category?.id;
+          if (product.category?.name && categoryKey) {
+            items.push({
+              label: product.category.name,
+              to: `/products?category=${encodeURIComponent(categoryKey)}`,
+            });
+          }
+          const subcategoryKey = product.subcategory?.slug || product.subcategory?.id;
+          if (product.subcategory?.name && subcategoryKey) {
+            const subParams = new URLSearchParams();
+            if (categoryKey) subParams.set('category', categoryKey);
+            subParams.set('subcategory', subcategoryKey);
+            items.push({
+              label: product.subcategory.name,
+              to: `/products?${subParams.toString()}`,
+            });
+          }
+          items.push({ label: product.title });
+          return items;
+        })()}
+      />
 
       {/* 2. Top Main 2-Column Grid */}
       <div className="pdp-main-grid" ref={mainGridRef}>
@@ -507,6 +609,17 @@ export const ProductDetailPage: React.FC = () => {
             <div
               className="pdp-stage-img-wrap"
               ref={imageRef}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open ${product.title} image gallery`}
+              style={{ cursor: 'zoom-in' }}
+              onClick={() => setIsLightboxOpen(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsLightboxOpen(true);
+                }
+              }}
               onMouseEnter={() => setIsZooming(true)}
               onMouseLeave={() => setIsZooming(false)}
               onMouseMove={handleMouseMove}
@@ -578,7 +691,7 @@ export const ProductDetailPage: React.FC = () => {
           {/* SKU & Stock Row */}
           <div className="pdp-meta-row">
             <span>
-              <strong>SKU:</strong> {skuCode}
+              <strong>SKU:</strong> {skuCode || 'SKU not assigned'}
             </span>
             <span>•</span>
             <span
@@ -618,7 +731,7 @@ export const ProductDetailPage: React.FC = () => {
               <div className="pdp-pack-options">
                 {availablePackSizes.map((size) => {
                   const variant = getPackSizeVariant(size);
-                  const isSelected = selectedPackSize === size;
+                  const isSelected = effectivePackSize === size;
                   const variantSavings = Math.max(0, variant.mrp - variant.sellingPrice);
                   return (
                     <button
@@ -720,7 +833,7 @@ export const ProductDetailPage: React.FC = () => {
           </div>
           </div>
 
-          <BulkOrderForm product={product} packSize={selectedPackSize} sku={skuCode} user={user} />
+          <BulkOrderForm product={product} packSize={effectivePackSize} sku={skuCode} user={user} />
 
           {/* Check Delivery Box */}
           <div className="pdp-delivery-card">
@@ -750,10 +863,12 @@ export const ProductDetailPage: React.FC = () => {
                 {deliveryStatus.message}
               </div>
             )}
-            <div className="pdp-delivery-estimate">
-              <Truck size={14} style={{ color: '#16a34a' }} />
-              <span>Usually delivered in 3–5 business days directly to your farm address</span>
-            </div>
+            {(!deliveryStatus || deliveryStatus.available) && (
+              <div className="pdp-delivery-estimate">
+                <Truck size={14} style={{ color: '#16a34a' }} />
+                <span>Usually delivered in 3–5 business days directly to your farm address</span>
+              </div>
+            )}
           </div>
 
           {/* Trust Indicators Row */}
@@ -775,6 +890,9 @@ export const ProductDetailPage: React.FC = () => {
               <span>Easy Returns</span>
             </div>
           </div>
+        </div>
+        <div className="pdp-mobile-footer">
+          <Footer />
         </div>
       </div>
 
@@ -1195,6 +1313,8 @@ export const ProductDetailPage: React.FC = () => {
                     <button
                       key={star}
                       type="button"
+                      aria-label={`Rate ${star} out of 5 stars`}
+                      aria-pressed={star <= newRating}
                       onMouseEnter={() => setHoverRating(star)}
                       onMouseLeave={() => setHoverRating(0)}
                       onClick={() => setNewRating(star)}
@@ -1264,10 +1384,12 @@ export const ProductDetailPage: React.FC = () => {
                             {rev.user?.name ? rev.user.name[0] : 'F'}
                           </div>
                           <div>
-                            <div className="pdp-reviewer-name">{rev.user?.name || 'Verified Farmer'}</div>
-                            <span className="pdp-review-verified">
-                              <CheckCircle2 size={13} /> Verified Buyer
-                            </span>
+                            <div className="pdp-reviewer-name">{rev.user?.name || 'Customer'}</div>
+                            {rev.verifiedPurchase && (
+                              <span className="pdp-review-verified">
+                                <CheckCircle2 size={13} /> Verified Buyer
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -1413,6 +1535,9 @@ export const ProductDetailPage: React.FC = () => {
         </section>
       )}
         </div>
+        <div className="pdp-mobile-footer">
+          <Footer />
+        </div>
       </div>
 
       {/* Mobile Fixed Bottom Action Bar: Always at the absolute bottom edge of the mobile screen */}
@@ -1436,6 +1561,9 @@ export const ProductDetailPage: React.FC = () => {
           >
             <span>{isOutOfStock ? 'Sold Out' : 'Buy Now'}</span>
           </button>
+        </div>
+        <div className="pdp-mobile-footer">
+          <Footer />
         </div>
       </div>
 
@@ -1539,6 +1667,17 @@ export const ProductDetailPage: React.FC = () => {
           product={product}
         />
       )}
+
+      {/* Product Image Lightbox Gallery */}
+      <ProductImageLightbox
+        isOpen={isLightboxOpen}
+        images={galleryImages}
+        initialIndex={selectedImageIndex}
+        productTitle={product.title}
+        selectedPackSize={effectivePackSize}
+        onClose={() => setIsLightboxOpen(false)}
+        onIndexChange={(idx) => setSelectedImageIndex(idx)}
+      />
     </div>
   );
 };

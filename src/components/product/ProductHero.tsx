@@ -1,5 +1,5 @@
 ﻿import React from 'react';
-import { Leaf, ShieldCheck, UserRoundCheck } from 'lucide-react';
+import { ShieldCheck, UserRoundCheck } from 'lucide-react';
 import heroProductsImg from '../../assets/agri-era-products-banner.jpeg';
 import './ProductHero.css';
 import { useHeroBanners } from '../../hooks/useHeroBanners';
@@ -12,7 +12,7 @@ interface ProductHeroProps {
 }
 
 export const ProductHero: React.FC<ProductHeroProps> = ({
-  storeName = 'GREENLA AGRI STORE',
+  storeName = 'AgriEra',
 }) => {
   const { data: banners = [] } = useHeroBanners('PRODUCTS');
   const productBannerImage = heroProductsImg;
@@ -29,7 +29,6 @@ export const ProductHero: React.FC<ProductHeroProps> = ({
           {/* Brand Tagline */}
           <div className="product-hero-brand-tag">
             <span className="product-hero-brand-text">{banner?.eyebrow || storeName}</span>
-            <Leaf className="product-hero-leaf-icon" size={13} fill="currentColor" aria-hidden="true" />
           </div>
 
           {/* Main Headline */}

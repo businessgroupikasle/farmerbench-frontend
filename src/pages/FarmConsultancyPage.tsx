@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { showValidation } from '../components/common/ValidationModal';
 import { Link } from 'react-router-dom';
 import {
@@ -33,6 +33,9 @@ import {
 } from 'lucide-react';
 import './FarmConsultancyPage.css';
 import { serviceBookingService } from '../services/serviceBooking.service';
+import { useAuth } from '../hooks/useAuth';
+import { ServiceBookingAuthGate } from '../components/services/ServiceBookingAuthGate';
+import { ServiceBookingSuccessActions } from '../components/services/ServiceBookingSuccessActions';
 
 // Assets
 import heroConsultImg from '../assets/farm-consult-hero.jpg';
@@ -46,6 +49,7 @@ interface FaqItem {
 }
 
 export const FarmConsultancyPage: React.FC = () => {
+  const { user } = useAuth();
   // Form State
   const [formData, setFormData] = useState({
     farmerName: '',
@@ -75,6 +79,19 @@ export const FarmConsultancyPage: React.FC = () => {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    const cleanPhone = (user.phone || '').replace(/\D/g, '').slice(-10);
+    setFormData((prev) => ({
+      ...prev,
+      farmerName: prev.farmerName || user.name || '',
+      mobileNumber: prev.mobileNumber || cleanPhone,
+    }));
+    if (cleanPhone) {
+      setExpertPhone((prev) => prev || cleanPhone);
+    }
+  }, [user]);
 
   // 12 Expert Support Modules
   const serviceModules = [
@@ -687,7 +704,10 @@ export const FarmConsultancyPage: React.FC = () => {
               {/* Header Bar */}
               <div className="consult-dev-plan-header">
                 <div>
-                  <h3 className="consult-dev-plan-title">Your Farm Action Plan</h3>
+                  <span style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#15803d', backgroundColor: '#dcfce7', padding: '0.15rem 0.55rem', borderRadius: '999px', marginBottom: '0.35rem' }}>
+                    Sample Preview
+                  </span>
+                  <h3 className="consult-dev-plan-title">Sample Farm Action Plan</h3>
                 </div>
                 <div className="consult-dev-expert-tag">
                   <div className="consult-dev-expert-avatar">
@@ -838,6 +858,7 @@ export const FarmConsultancyPage: React.FC = () => {
                     Our designated agronomist will connect with you on <strong>{formData.mobileNumber}</strong> in{' '}
                     <strong>{formData.preferredLanguage}</strong>.
                   </p>
+                  <ServiceBookingSuccessActions reference={bookingReference} />
                   <button
                     type="button"
                     onClick={() => {
@@ -865,6 +886,10 @@ export const FarmConsultancyPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
+                <ServiceBookingAuthGate
+                  serviceName="Farm Consultancy"
+                  sectionHash="#consultancy-form-section"
+                >
                 <form onSubmit={handleSubmitConsultation} className="consult-dev-form">
                   {/* Row 1: Farmer Name, Mobile Number, Location */}
                   <div className="consult-dev-row-3">
@@ -1141,6 +1166,7 @@ export const FarmConsultancyPage: React.FC = () => {
                     )}
                   </button>
                 </form>
+                </ServiceBookingAuthGate>
               )}
             </div>
 
@@ -1306,6 +1332,11 @@ export const FarmConsultancyPage: React.FC = () => {
                   </p>
                 </div>
 
+                <ServiceBookingAuthGate
+                  serviceName="Crop Agronomist Callback"
+                  sectionHash="#consultancy-form-section"
+                  compact
+                >
                 <form onSubmit={handleExpertCallbackSubmit} className="consult-dev-modal-form">
                   <div className="consult-dev-field">
                     <label className="consult-dev-label">Mobile Number *</label>
@@ -1337,6 +1368,7 @@ export const FarmConsultancyPage: React.FC = () => {
                     <span>Available Mon - Sat (8:00 AM - 7:00 PM)</span>
                   </div>
                 </form>
+                </ServiceBookingAuthGate>
               </div>
             )}
           </div>

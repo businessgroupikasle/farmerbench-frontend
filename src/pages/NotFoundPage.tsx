@@ -5,7 +5,7 @@ import notFoundIllustration from '../assets/illustrations/agri-404-field.png';
 import './NotFoundPage.css';
 
 export const NotFoundPage: React.FC = () => (
-  <main className="not-found-page">
+  <div className="not-found-page">
     <section className="not-found-card" aria-labelledby="not-found-title">
       <div className="not-found-visual" aria-hidden="true">
         <img src={notFoundIllustration} alt="" decoding="async" fetchPriority="high" />
@@ -31,7 +31,7 @@ export const NotFoundPage: React.FC = () => (
         </div>
       </div>
     </section>
-  </main>
+  </div>
 );
 
 export default NotFoundPage;

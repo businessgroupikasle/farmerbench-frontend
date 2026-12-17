@@ -55,9 +55,17 @@ export const BULK_ENQUIRY_STATUS_LABELS: Record<BulkEnquiryStatus, string> = {
 };
 
 export const bulkEnquiryService = {
-  /** Public: saves a bulk enquiry in the database (resolves only after it is stored). */
+  /** Authenticated: saves a bulk enquiry in the database (resolves only after it is stored). */
   create(payload: CreateBulkEnquiryPayload): Promise<ApiResponse<BulkEnquiryRecord>> {
     return apiClient.post('/bulk-enquiries', payload);
+  },
+  /** Signed-in user: own bulk enquiries */
+  getMine(): Promise<ApiResponse<BulkEnquiryRecord[]>> {
+    return apiClient.get('/bulk-enquiries/mine');
+  },
+  /** Signed-in user: track bulk enquiry by reference */
+  trackByReference(reference: string): Promise<ApiResponse<BulkEnquiryRecord>> {
+    return apiClient.get(`/bulk-enquiries/track/${encodeURIComponent(reference.trim().toUpperCase())}`);
   },
   /** Admin */
   list(params?: { page?: number; limit?: number; status?: BulkEnquiryStatus | 'ALL'; search?: string }): Promise<ApiResponse<BulkEnquiryListData>> {

@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { bulkEnquiryService } from '../../services/bulkEnquiry.service';
 import { useUIStore } from '../../store/uiStore';
+import { ServiceBookingAuthGate } from '../services/ServiceBookingAuthGate';
+import { ServiceBookingSuccessActions } from '../services/ServiceBookingSuccessActions';
 import './BulkOrderForm.css';
 
 interface Props {
@@ -13,7 +16,8 @@ interface Props {
 
 export const BulkOrderForm: React.FC<Props> = ({ product, packSize, sku, user }) => {
   const { addToast } = useUIStore();
-  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const [open, setOpen] = useState(() => location.hash === '#pdp-bulk-dropdown');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submittedReference, setSubmittedReference] = useState('');
@@ -36,6 +40,12 @@ export const BulkOrderForm: React.FC<Props> = ({ product, packSize, sku, user })
       phone: current.phone || (user.phone || '').replace(/^\+91/, ''),
     }));
   }, [user?.name, user?.phone]);
+
+  useEffect(() => {
+    if (location.hash === '#pdp-bulk-dropdown') {
+      setOpen(true);
+    }
+  }, [location.hash]);
 
   useEffect(() => {
     if (!open) return;
@@ -142,12 +152,24 @@ export const BulkOrderForm: React.FC<Props> = ({ product, packSize, sku, user })
                   {submittedReference ? `Reference: ${submittedReference}. ` : ''}
                   Our sales team will contact you within 24 hours with custom bulk pricing.
                 </span>
+                <ServiceBookingSuccessActions
+                  reference={submittedReference}
+                  tab="bulk-enquiries"
+                  trackLabel="Track Bulk Enquiry"
+                  listLabel="View My Bulk Enquiries"
+                />
                 <button type="button" className="pdp-bulk-submit-btn" style={{ marginTop: '0.75rem', justifySelf: 'start' }} onClick={resetForm}>
                   Submit another enquiry
                 </button>
               </div>
             </div>
           ) : (
+            <ServiceBookingAuthGate
+              title="Please log in to submit a bulk enquiry."
+              description="Sign in to your AgriEra account to request custom bulk pricing and track your enquiry."
+              sectionHash="#pdp-bulk-dropdown"
+              compact
+            >
             <form className="pdp-bulk-form" onSubmit={submit}>
               <div className="pdp-bulk-form-heading">
                 <span className="pdp-bulk-heading-title">Bulk Order Enquiry</span>
@@ -239,6 +261,7 @@ export const BulkOrderForm: React.FC<Props> = ({ product, packSize, sku, user })
                 </button>
               </div>
             </form>
+            </ServiceBookingAuthGate>
           )}
         </div>
       )}

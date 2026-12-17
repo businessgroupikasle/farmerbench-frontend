@@ -22,7 +22,10 @@ import { CropRecommendationsCard } from '../components/dashboard/CropRecommendat
 import { ProfileCompletionCard } from '../components/dashboard/ProfileCompletionCard';
 import { TrustBadgesFooter } from '../components/dashboard/TrustBadgesFooter';
 import { CropDoctorRequestsPanel } from '../components/dashboard/CropDoctorRequestsPanel';
+import { ServiceRequestsPanel } from '../components/dashboard/ServiceRequestsPanel';
+import { BulkEnquiriesPanel } from '../components/dashboard/BulkEnquiriesPanel';
 import { useMyServiceBookings } from '../hooks/useServiceBookings';
+import { useMyBulkEnquiries } from '../hooks/useBulkEnquiries';
 import { ServiceBookingRecord } from '../services/serviceBooking.service';
 
 // Modals
@@ -46,8 +49,9 @@ export const DashboardPage: React.FC = () => {
   const { user, isAuthenticated, updateProfile, changePassword, logout } = useAuth();
   const { data: rawOrders = [], isLoading: isOrdersLoading } = useOrders();
   const orders = (rawOrders || []).filter((o: any) => {
-    if (o.paymentMethod === 'RAZORPAY' && o.paymentStatus !== 'PAID') return false;
-    if (o.orderStatus === 'CANCELLED') return false;
+    if (o.paymentMethod === 'RAZORPAY' && o.paymentStatus === 'PENDING' && o.orderStatus !== 'CANCELLED') {
+      return false;
+    }
     return true;
   });
   const { data: productsData } = useProducts({ limit: 12 });
@@ -56,6 +60,7 @@ export const DashboardPage: React.FC = () => {
   const { items: wishlistItems, removeFromWishlist } = useWishlistStore();
   const { addToast } = useUIStore();
   const { data: myServiceBookings = [], isLoading: isBookingsLoading } = useMyServiceBookings();
+  const { data: myBulkEnquiries = [], isLoading: isBulkEnquiriesLoading } = useMyBulkEnquiries(Boolean(user));
   const cropDoctorRequestCount = myServiceBookings.filter((booking: ServiceBookingRecord) => booking.serviceSlug === 'crop-doctor').length;
 
   // Active Tab State
@@ -224,6 +229,8 @@ export const DashboardPage: React.FC = () => {
         ordersCount={orders.length}
         wishlistCount={wishlistItems.length}
         doctorRequestsCount={cropDoctorRequestCount}
+        serviceRequestsCount={myServiceBookings.length}
+        bulkEnquiriesCount={myBulkEnquiries.length}
         onOpenMenu={() => setIsMobileSidebarOpen(true)}
       />
 
@@ -249,12 +256,14 @@ export const DashboardPage: React.FC = () => {
           ordersCount={orders.length}
           wishlistCount={wishlistItems.length}
           doctorRequestsCount={cropDoctorRequestCount}
+          serviceRequestsCount={myServiceBookings.length}
+          bulkEnquiriesCount={myBulkEnquiries.length}
           isMobileOpen={isMobileSidebarOpen}
           setIsMobileOpen={setIsMobileSidebarOpen}
         />
 
         {/* Right Main Dashboard Area */}
-        <main className="fb-main-content">
+        <div className="fb-main-content">
           {/* =================================================================
               1. MAIN DASHBOARD OVERVIEW VIEW
               ================================================================= */}
@@ -301,7 +310,7 @@ export const DashboardPage: React.FC = () => {
 
                   <NeedHelpCard
                     onContactSupport={() => {
-                      window.open('https://wa.me/9193607 63060', '_blank');
+                      window.open('https://wa.me/919360763060', '_blank');
                     }}
                   />
                 </div>
@@ -565,6 +574,20 @@ export const DashboardPage: React.FC = () => {
               />
             </div>
           )}
+          {activeTab === 'service-requests' && (
+            <ServiceRequestsPanel
+              bookings={myServiceBookings}
+              isLoading={isBookingsLoading}
+              initialReference={searchParams.get('ref') || ''}
+            />
+          )}
+          {activeTab === 'bulk-enquiries' && (
+            <BulkEnquiriesPanel
+              enquiries={myBulkEnquiries}
+              isLoading={isBulkEnquiriesLoading}
+              initialReference={searchParams.get('ref') || ''}
+            />
+          )}
           {activeTab === 'crop-doctor' && (
             <CropDoctorRequestsPanel
               bookings={myServiceBookings}
@@ -720,7 +743,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
           )}
-        </main>
+        </div>
       </div>
 
       {/* =================================================================

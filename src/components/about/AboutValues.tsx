@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Headphones, Sprout } from 'lucide-react';
+import { ShieldCheck, Headphones } from 'lucide-react';
 
 export const AboutValues: React.FC = () => {
   const values = [
@@ -73,7 +73,7 @@ export const AboutValues: React.FC = () => {
         {/* Header */}
         <div className="about-values-header">
           <h2 className="about-values-title">
-            Our Core Values <Sprout size={32} style={{ color: '#78B833' }} />
+            Our Core Values
           </h2>
         </div>
 

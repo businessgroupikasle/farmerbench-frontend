@@ -29,6 +29,8 @@ import {
   Sparkles,
   Clock,
   TrendingUp,
+  TrendingDown,
+  Minus,
   Star,
   CheckCircle2,
   FileText,
@@ -142,17 +144,6 @@ const PRODUCT_CMS_DRAFT_KEY = 'agriera_product_cms_draft_v2';
 /** Service modules that have their own admin screens and are left out of "Service Bookings". */
 const SPECIALIZED_SERVICE_SLUGS = 'crop-doctor,crop-calendar';
 const GENERAL_BOOKING_SCOPE = { excludeServiceSlugs: SPECIALIZED_SERVICE_SLUGS };
-
-const buildVariantSku = (productName: string, packSize: string) => {
-  const productPart = String(productName || '')
-    .normalize('NFKD')
-    .replace(/[^a-zA-Z0-9\s-]/g, '')
-    .trim()
-    .replace(/[\s-]+/g, '-')
-    .toUpperCase();
-  const packPart = String(packSize || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  return [productPart, packPart].filter(Boolean).join('-');
-};
 
 const isDummyText = (text: any): boolean => {
   if (!text || typeof text !== 'string') return false;
@@ -275,9 +266,25 @@ const DEFAULT_EXPERT_AVATAR = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#e2ede5"/><circle cx="60" cy="46" r="22" fill="#9db8a5"/><path d="M16 120c4-28 22-42 44-42s40 14 44 42z" fill="#9db8a5"/></svg>'
 )}`;
 
+const getTimeBasedGreeting = (date: Date = new Date()): string => {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  return 'Good evening';
+};
+
 export const AdminPage: React.FC = () => {
   const navigate = useNavigate();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [greeting, setGreeting] = useState<string>(() => getTimeBasedGreeting());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const next = getTimeBasedGreeting();
+      setGreeting((prev) => (prev === next ? prev : next));
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, []);
   const { user, isAuthenticated, isAdmin, isLoading, logout } = useAuth();
   const { data: customerData, refetch: refetchCustomers } = useCustomers();
   const { createCustomer, updateCustomer } = useCustomerMutations();
@@ -656,7 +663,7 @@ export const AdminPage: React.FC = () => {
           mrp: prod.price || '',
           sellingPrice: prod.discountPrice || prod.price || '',
           stock: prod.stock || '',
-          sku: `${prod.slug || 'PRD'}-${s.replace(/\s+/g, '').toUpperCase()}`,
+          sku: typeof attrs.sku === 'string' && attrs.sku.trim() ? attrs.sku.trim() : '',
         }))
       : [];
 
@@ -684,7 +691,7 @@ export const AdminPage: React.FC = () => {
       recommended: attrs.recommended === true,
       description: existingDesc,
       images: prod.images && prod.images.length > 0 ? prod.images : (prod.image ? [prod.image] : []),
-      variants: existingVariants.map((variant: any) => ({ ...variant, sku: variant.sku || buildVariantSku(prod.title || prod.name || '', variant.label || '') })),
+      variants: existingVariants.map((variant: any) => ({ ...variant, sku: String(variant.sku || '').trim() })),
       targetCrops: typeof attrs.targetCrops === 'string' ? attrs.targetCrops : '',
       features: existingFeatures,
       packSizes: Array.isArray(attrs.packSizes) && attrs.packSizes.length > 0
@@ -916,6 +923,7 @@ export const AdminPage: React.FC = () => {
   const [isCropReplyModalOpen, setIsCropReplyModalOpen] = useState(false);
   const [selectedCropItem, setSelectedCropItem] = useState<any>(null);
   const [cropPrescription, setCropPrescription] = useState('');
+  const [cropStatus, setCropStatus] = useState<ServiceBookingStatus>('COMPLETED');
 
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
@@ -928,13 +936,31 @@ export const AdminPage: React.FC = () => {
   const { data: adminOrdersData, refetch: refetchOrders } = useAdminOrders({ limit: 100 });
   const { updateOrderStatus } = useOrderMutations();
 
+  const formatOrderPaymentMethod = (o: any) => {
+    if (o.paymentMethod === 'CASH_ON_DELIVERY') return 'COD';
+    if (o.paymentMethod === 'RAZORPAY') {
+      const detail = String(o.payment?.methodDetail || '').toLowerCase();
+      if (detail === 'card') return 'Razorpay - Card';
+      if (detail === 'upi') return 'Razorpay - UPI';
+      if (detail === 'netbanking') return 'Razorpay - NetBanking';
+      if (detail === 'wallet') return 'Razorpay - Wallet';
+      if (detail) return `Razorpay - ${detail.charAt(0).toUpperCase() + detail.slice(1)}`;
+      return 'Razorpay';
+    }
+    return o.paymentMethod || 'Online';
+  };
+
+  const formatOrderPaymentStatus = (status?: string) => {
+    if (status === 'PAID') return 'Paid';
+    if (status === 'FAILED') return 'Failed';
+    if (status === 'REFUNDED') return 'Refunded';
+    return 'Pending';
+  };
+
   const orders = (adminOrdersData?.orders || [])
     .filter((o: any) => {
-      // Exclude incomplete or cancelled Razorpay attempts
-      if (o.paymentMethod === 'RAZORPAY' && o.paymentStatus !== 'PAID') {
-        return false;
-      }
-      if (o.orderStatus === 'CANCELLED') {
+      // Exclude abandoned unpaid Razorpay attempts unless already cancelled/finalized
+      if (o.paymentMethod === 'RAZORPAY' && o.paymentStatus === 'PENDING' && o.orderStatus !== 'CANCELLED') {
         return false;
       }
       return true;
@@ -947,14 +973,24 @@ export const AdminPage: React.FC = () => {
       email: o.user?.email || 'N/A',
       products: (o.items?.length || 1) + ' items (' + (o.items?.map((it: any) => it.title).join(', ') || 'Agricultural inputs') + ')',
       amount: '₹' + (o.totalPrice || o.itemsPrice || 0).toLocaleString('en-IN'),
-      payment: o.paymentStatus === 'PAID' ? 'Paid' : o.paymentStatus === 'FAILED' ? 'Failed' : o.paymentMethod === 'CASH_ON_DELIVERY' ? 'COD' : 'Pending',
+      paymentMethodLabel: formatOrderPaymentMethod(o),
+      payment: formatOrderPaymentStatus(o.paymentStatus),
       paymentClass: (o.paymentStatus || 'pending').toLowerCase(),
+      paymentMethod: o.paymentMethod,
+      paymentStatus: o.paymentStatus,
+      orderStatus: o.orderStatus,
       status: o.orderStatus ? (o.orderStatus.charAt(0) + o.orderStatus.slice(1).toLowerCase()) : 'Pending',
       statusClass: (o.orderStatus || 'pending').toLowerCase(),
       date: new Date(o.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
       createdAt: o.createdAt,
       rawPrice: (o.totalPrice || o.itemsPrice || 0),
-      items: o.items?.map((it: any) => ({ name: it.title, qty: it.quantity, price: '₹' + it.price })) || [],
+      items: o.items?.map((it: any) => ({
+        productId: it.productId,
+        name: it.title,
+        qty: Number(it.quantity) || 0,
+        rawPrice: Number(it.price) || 0,
+        price: '₹' + it.price,
+      })) || [],
       shippingAddress: o.shippingAddress ? (o.shippingAddress.street + ', ' + o.shippingAddress.city + ', ' + o.shippingAddress.state + ' - ' + o.shippingAddress.postalCode) : 'Standard Shipping Address',
     }));
 
@@ -999,20 +1035,108 @@ export const AdminPage: React.FC = () => {
   };
 
   // Dashboard Metrics filtered by date range
+  const isEligibleSalesOrder = (o: any) => {
+    if (o.orderStatus === 'CANCELLED') return false;
+    if (o.paymentStatus === 'FAILED' || o.paymentStatus === 'REFUNDED') return false;
+    if (o.paymentMethod === 'RAZORPAY' && o.paymentStatus !== 'PAID') return false;
+    return true;
+  };
+
   const dashboardOrders = React.useMemo(() => {
     return orders.filter((o: any) => isWithinSelectedRange(o.createdAt));
   }, [orders, dateRange]);
 
   const totalRevenue = React.useMemo(() => {
-    return dashboardOrders.reduce((sum: number, o: any) => {
-      const cleanAmount = parseFloat(String(o.amount).replace(/[^0-9.]/g, '')) || 0;
-      return sum + cleanAmount;
-    }, 0);
+    return dashboardOrders
+      .filter(isEligibleSalesOrder)
+      .reduce((sum: number, o: any) => sum + (Number(o.rawPrice) || 0), 0);
   }, [dashboardOrders]);
+
+  const kpiGrowth = React.useMemo(() => {
+    const now = new Date();
+    let prevStart: Date | null = null;
+    let prevEnd: Date | null = null;
+
+    if (dateRange === 'Today (Live)' || dateRange === 'Today') {
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      prevStart = new Date(todayStart);
+      prevStart.setDate(prevStart.getDate() - 1);
+      prevEnd = todayStart;
+    } else if (dateRange === 'Yesterday') {
+      const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      prevStart = new Date(yesterdayStart);
+      prevStart.setDate(prevStart.getDate() - 1);
+      prevEnd = yesterdayStart;
+    } else if (dateRange === 'Last 7 Days') {
+      const curStart = new Date(now.getTime() - 7 * 86400000);
+      prevStart = new Date(curStart.getTime() - 7 * 86400000);
+      prevEnd = curStart;
+    } else if (dateRange === 'Last 30 Days') {
+      const curStart = new Date(now.getTime() - 30 * 86400000);
+      prevStart = new Date(curStart.getTime() - 30 * 86400000);
+      prevEnd = curStart;
+    } else if (dateRange === 'This Month') {
+      prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      prevEnd = new Date(now.getFullYear(), now.getMonth(), 1);
+    } else if (dateRange === 'This Year') {
+      prevStart = new Date(now.getFullYear() - 1, 0, 1);
+      prevEnd = new Date(now.getFullYear(), 0, 1);
+    }
+
+    const computeTrend = (currentVal: number, prevVal: number): { label: string; direction: 'up' | 'down' | 'neutral' } => {
+      if (!prevStart || !prevEnd) {
+        return { label: 'N/A', direction: 'neutral' };
+      }
+      if (currentVal === 0 && prevVal === 0) {
+        return { label: '0%', direction: 'neutral' };
+      }
+      if (prevVal === 0) {
+        return { label: 'N/A', direction: currentVal > 0 ? 'up' : 'neutral' };
+      }
+      const pct = ((currentVal - prevVal) / prevVal) * 100;
+      const rounded = Math.abs(pct).toFixed(1).replace(/\.0$/, '');
+      if (pct > 0) return { label: `+${rounded}%`, direction: 'up' };
+      if (pct < 0) return { label: `-${rounded}%`, direction: 'down' };
+      return { label: '0%', direction: 'neutral' };
+    };
+
+    const prevOrders =
+      prevStart && prevEnd
+        ? orders.filter((o: any) => {
+            const t = new Date(o.createdAt).getTime();
+            return Number.isFinite(t) && t >= prevStart!.getTime() && t < prevEnd!.getTime();
+          })
+        : [];
+
+    const prevRevenue = prevOrders
+      .filter(isEligibleSalesOrder)
+      .reduce((sum: number, o: any) => sum + (Number(o.rawPrice) || 0), 0);
+
+    return {
+      revenue: computeTrend(totalRevenue, prevRevenue),
+      orders: computeTrend(dashboardOrders.length, prevOrders.length),
+    };
+  }, [orders, dashboardOrders, totalRevenue, dateRange]);
+
+  const buildSparkline = (values: number[], direction: 'up' | 'down' | 'neutral' = 'neutral') => {
+    const hasActivity = values.some((v) => v > 0);
+    if (!hasActivity) {
+      return { path: 'M 2 14 L 58 14', stroke: '#CBD5E1' };
+    }
+    const max = Math.max(...values, 1);
+    const pts = values.map((v, i) => {
+      const x = 2 + (i * 56) / Math.max(values.length - 1, 1);
+      const y = 17 - (v / max) * 13;
+      return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    });
+    const stroke = direction === 'down' ? '#DC2626' : '#16A34A';
+    return { path: pts.join(' '), stroke };
+  };
 
   // Live Revenue Overview buckets generated from database orders and selected period
   const revenueChart = React.useMemo(() => {
     const now = new Date();
+    const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     let start = new Date(now);
     let end = new Date(now);
     let bucketCount = 8;
@@ -1048,36 +1172,60 @@ export const AdminPage: React.FC = () => {
     }
 
     if (end.getTime() <= start.getTime()) end = new Date(start.getTime() + 86400000);
-    const duration = end.getTime() - start.getTime();
-    const bucketSize = duration / bucketCount;
-    const buckets = Array.from({ length: bucketCount }, (_, index) => ({
-      start: start.getTime() + index * bucketSize,
-      end: start.getTime() + (index + 1) * bucketSize,
-      revenue: 0,
-      orders: 0,
-    }));
+
+    const buckets =
+      labelMode === 'month'
+        ? Array.from({ length: 12 }, (_, monthIndex) => ({
+            start: new Date(now.getFullYear(), monthIndex, 1).getTime(),
+            end: new Date(now.getFullYear(), monthIndex + 1, 1).getTime(),
+            revenue: 0,
+            orders: 0,
+          }))
+        : (() => {
+            const duration = end.getTime() - start.getTime();
+            const bucketSize = duration / bucketCount;
+            return Array.from({ length: bucketCount }, (_, index) => ({
+              start: start.getTime() + index * bucketSize,
+              end: start.getTime() + (index + 1) * bucketSize,
+              revenue: 0,
+              orders: 0,
+            }));
+          })();
 
     dashboardOrders.forEach((order: any) => {
       const timestamp = new Date(order.createdAt).getTime();
       if (!Number.isFinite(timestamp) || timestamp < start.getTime() || timestamp > end.getTime()) return;
-      const index = Math.min(bucketCount - 1, Math.max(0, Math.floor((timestamp - start.getTime()) / bucketSize)));
-      buckets[index].revenue += Number(order.rawPrice) || 0;
-      buckets[index].orders += 1;
+
+      let index = -1;
+      if (labelMode === 'month') {
+        const orderDate = new Date(timestamp);
+        if (orderDate.getFullYear() === now.getFullYear()) {
+          index = orderDate.getMonth();
+        }
+      } else {
+        const bucketSize = (end.getTime() - start.getTime()) / bucketCount;
+        index = Math.min(bucketCount - 1, Math.max(0, Math.floor((timestamp - start.getTime()) / bucketSize)));
+      }
+
+      if (index >= 0 && index < buckets.length) {
+        buckets[index].revenue += Number(order.rawPrice) || 0;
+        buckets[index].orders += 1;
+      }
     });
 
     const values = buckets.map((bucket) => chartMetric === 'revenue' ? bucket.revenue : bucket.orders);
     const maximum = Math.max(...values, 1);
     const points = values.map((value, index) => ({
-      x: 50 + (index * 625) / Math.max(bucketCount - 1, 1),
+      x: 50 + (index * 625) / Math.max(buckets.length - 1, 1),
       y: 170 - (value / maximum) * 135,
       value,
     }));
     const linePath = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
     const areaPath = `${linePath} L 675 175 L 50 175 Z`;
-    const labels = buckets.map((bucket) => {
+    const labels = buckets.map((bucket, index) => {
       const date = new Date(bucket.start);
       if (labelMode === 'hour') return date.toLocaleTimeString('en-IN', { hour: 'numeric' });
-      if (labelMode === 'month') return date.toLocaleDateString('en-IN', { month: 'short' });
+      if (labelMode === 'month') return MONTH_LABELS[index];
       return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
     });
 
@@ -1112,28 +1260,84 @@ export const AdminPage: React.FC = () => {
   const { createCategory, updateCategory } = useCategoryMutations();
   const { createSubcategory, updateSubcategory, deleteSubcategory } = useSubcategoryMutations();
 
-  const products = (productsResponse?.data || []).map((p: any) => ({
-    id: p.id,
-    name: p.title,
-    title: p.title,
-    slug: p.slug,
-    description: p.description,
-    sku: p.slug ? ('SKU-' + p.slug.slice(0, 8).toUpperCase()) : ('SKU-' + p.id.slice(0, 6).toUpperCase()),
-    category: p.category?.name || (typeof p.category === 'string' ? p.category : 'General'),
-    categoryId: p.categoryId || p.category?.id,
-    subcategory: p.subcategory?.name || 'Unassigned',
-    subcategoryId: p.subcategoryId,
-    price: p.price,
-    discountPrice: p.discountPrice || p.price,
-    stock: p.stock,
-    sold: p.numReviews ? p.numReviews * 5 : 18,
-    revenue: '₹' + (((p.discountPrice || p.price) * (p.numReviews ? p.numReviews * 5 : 18)) / 1000).toFixed(1) + 'K',
-    image: p.images?.[0] || 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800',
-    images: p.images || [],
-    attributes: p.attributes || {},
-    featured: p.featured,
-    status: p.stock === 0 ? 'Out of Stock' : p.stock <= 10 ? 'Low Stock' : 'In Stock',
-  }));
+  const productSalesById = React.useMemo(() => {
+    const salesMap = new Map<string, { sold: number; revenue: number; name: string }>();
+
+    dashboardOrders.forEach((ord: any) => {
+      if (ord.orderStatus === 'CANCELLED') return;
+      if (ord.paymentStatus === 'FAILED' || ord.paymentStatus === 'REFUNDED') return;
+      if (ord.paymentMethod === 'RAZORPAY' && ord.paymentStatus !== 'PAID') return;
+
+      (ord.items || []).forEach((it: any) => {
+        const key = it.productId || it.name;
+        if (!key || !it.qty) return;
+        const current = salesMap.get(key) || { sold: 0, revenue: 0, name: it.name || 'Product' };
+        current.sold += it.qty;
+        current.revenue += (it.rawPrice || 0) * it.qty;
+        salesMap.set(key, current);
+      });
+    });
+
+    return salesMap;
+  }, [dashboardOrders]);
+
+  const formatCompactRevenue = (amount: number) =>
+    amount >= 1000
+      ? `₹${(amount / 1000).toFixed(1)}K`
+      : `₹${Math.round(amount).toLocaleString('en-IN')}`;
+
+  const resolveProductSku = (p: any): string => {
+    const attrs = (p?.attributes && typeof p.attributes === 'object') ? p.attributes : {};
+    const variants: any[] = Array.isArray(attrs.variants) ? attrs.variants : [];
+    const variantSkus = variants
+      .map((v) => String(v?.sku || '').trim())
+      .filter(Boolean);
+
+    if (variantSkus.length > 0) {
+      return Array.from(new Set(variantSkus)).join(', ');
+    }
+    if (typeof attrs.sku === 'string' && attrs.sku.trim()) {
+      return attrs.sku.trim();
+    }
+    return 'SKU not assigned';
+  };
+
+  const products = (productsResponse?.data || []).map((p: any) => {
+    const stats = productSalesById.get(p.id) || { sold: 0, revenue: 0, name: p.title };
+    return {
+      id: p.id,
+      name: p.title,
+      title: p.title,
+      slug: p.slug,
+      description: p.description,
+      sku: resolveProductSku(p),
+      category: p.category?.name || (typeof p.category === 'string' ? p.category : 'General'),
+      categoryId: p.categoryId || p.category?.id,
+      subcategory: p.subcategory?.name || 'Unassigned',
+      subcategoryId: p.subcategoryId,
+      price: p.price,
+      discountPrice: p.discountPrice || p.price,
+      stock: p.stock,
+      sold: stats.sold,
+      rawRevenue: stats.revenue,
+      revenue: formatCompactRevenue(stats.revenue),
+      image: p.images?.[0] || 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800',
+      images: p.images || [],
+      attributes: p.attributes || {},
+      featured: p.featured,
+      createdAt: p.createdAt,
+      status: p.stock === 0 ? 'Out of Stock' : p.stock <= 10 ? 'Low Stock' : 'In Stock',
+    };
+  });
+
+  const topSellingProducts = React.useMemo(
+    () =>
+      products
+        .filter((p: any) => p.sold > 0)
+        .sort((a: any, b: any) => b.sold - a.sold || b.rawRevenue - a.rawRevenue)
+        .slice(0, 4),
+    [products]
+  );
 
   const categories = dbCategories.map((c: any) => ({
     id: c.id,
@@ -2845,20 +3049,12 @@ export const AdminPage: React.FC = () => {
               {/* Welcome & Quick Action Strip */}
               <div className="admin-welcome-strip">
                 <div>
-                  <h1 className="admin-welcome-title">Good morning, {user?.name?.split(' ')[0] || 'AgriEra'}</h1>
+                  <h1 className="admin-welcome-title">
+                    {greeting}, {user?.name?.trim()?.split(/\s+/)[0] || 'Admin'}
+                  </h1>
                   <p className="admin-welcome-sub">Here's what's happening with AgriEra today.</p>
                 </div>
                 <div className="admin-welcome-controls">
-                  <select
-                    value={dateRange}
-                    onChange={(e) => setDateRange(e.target.value)}
-                    className="admin-filter-select-btn"
-                  >
-                    {DATE_RANGE_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-
                   <button onClick={openAddProductCMS} className="admin-primary-btn">
                     <Plus size={16} /> Add Product
                   </button>
@@ -2878,10 +3074,21 @@ export const AdminPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="admin-kpi-bottom">
-                    <span className="admin-kpi-trend"><TrendingUp size={13} /> 12.5%</span>
-                    <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                      <path d="M 2 16 Q 15 4, 28 14 T 58 6" stroke="#16A34A" strokeWidth="2" fill="none" strokeLinecap="round" />
-                    </svg>
+                    {(() => {
+                      const spark = buildSparkline(revenueChart.points.map((pt) => pt.value), kpiGrowth.revenue.direction);
+                      const trendColor = kpiGrowth.revenue.direction === 'down' ? '#DC2626' : kpiGrowth.revenue.direction === 'up' ? '#16A34A' : '#64748B';
+                      return (
+                        <>
+                          <span className="admin-kpi-trend" style={{ color: trendColor }}>
+                            {kpiGrowth.revenue.direction === 'up' ? <TrendingUp size={13} /> : kpiGrowth.revenue.direction === 'down' ? <TrendingDown size={13} /> : <Minus size={13} />}
+                            {' '}{kpiGrowth.revenue.label}
+                          </span>
+                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
+                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -2894,10 +3101,24 @@ export const AdminPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="admin-kpi-bottom">
-                    <span className="admin-kpi-trend"><TrendingUp size={13} /> 8.2%</span>
-                    <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                      <path d="M 2 15 Q 18 18, 30 8 T 58 7" stroke="#16A34A" strokeWidth="2" fill="none" strokeLinecap="round" />
-                    </svg>
+                    {(() => {
+                      const spark = buildSparkline(
+                        dashboardOrders.length > 0 ? revenueChart.points.map((pt) => pt.value) : [0, 0],
+                        kpiGrowth.orders.direction
+                      );
+                      const trendColor = kpiGrowth.orders.direction === 'down' ? '#DC2626' : kpiGrowth.orders.direction === 'up' ? '#16A34A' : '#64748B';
+                      return (
+                        <>
+                          <span className="admin-kpi-trend" style={{ color: trendColor }}>
+                            {kpiGrowth.orders.direction === 'up' ? <TrendingUp size={13} /> : kpiGrowth.orders.direction === 'down' ? <TrendingDown size={13} /> : <Minus size={13} />}
+                            {' '}{kpiGrowth.orders.label}
+                          </span>
+                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
+                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -2910,10 +3131,20 @@ export const AdminPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="admin-kpi-bottom">
-                    <span className="admin-kpi-trend"><TrendingUp size={13} /> 4 new</span>
-                    <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                      <path d="M 2 17 Q 15 15, 32 10 T 58 5" stroke="#16A34A" strokeWidth="2" fill="none" strokeLinecap="round" />
-                    </svg>
+                    {(() => {
+                      const newProductsInRange = products.filter((p: any) => isWithinSelectedRange(p.createdAt)).length;
+                      const spark = buildSparkline(newProductsInRange > 0 ? [0, newProductsInRange] : [0, 0], newProductsInRange > 0 ? 'up' : 'neutral');
+                      return (
+                        <>
+                          <span className="admin-kpi-trend" style={{ color: newProductsInRange > 0 ? '#16A34A' : '#64748B' }}>
+                            {newProductsInRange > 0 ? <TrendingUp size={13} /> : <Minus size={13} />} {newProductsInRange} new
+                          </span>
+                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
+                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" />
+                          </svg>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -2926,10 +3157,20 @@ export const AdminPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="admin-kpi-bottom">
-                    <span className="admin-kpi-trend"><TrendingUp size={13} /> {customers.length} verified</span>
-                    <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                      <path d="M 2 18 Q 20 12, 38 11 T 58 4" stroke="#16A34A" strokeWidth="2" fill="none" strokeLinecap="round" />
-                    </svg>
+                    {(() => {
+                      const newCustomersInRange = customers.filter((c: any) => isWithinSelectedRange(c.createdAt)).length;
+                      const spark = buildSparkline(newCustomersInRange > 0 ? [0, newCustomersInRange] : [0, 0], newCustomersInRange > 0 ? 'up' : 'neutral');
+                      return (
+                        <>
+                          <span className="admin-kpi-trend" style={{ color: newCustomersInRange > 0 ? '#16A34A' : '#64748B' }}>
+                            {newCustomersInRange > 0 ? <TrendingUp size={13} /> : <Minus size={13} />} {newCustomersInRange} new
+                          </span>
+                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
+                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" />
+                          </svg>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -2946,15 +3187,21 @@ export const AdminPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="admin-kpi-bottom">
-                    <span className="admin-kpi-trend">
-                      <TrendingUp size={13} />{' '}
-                      {isStatsLoading
-                        ? 'Syncing...'
-                        : `${bookingStats?.newBookings ?? serviceBookings.filter((b) => b.status === 'NEW').length} new`}
-                    </span>
-                    <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                      <path d="M 2 16 Q 16 6, 32 12 T 58 4" stroke="#16A34A" strokeWidth="2" fill="none" strokeLinecap="round" />
-                    </svg>
+                    {(() => {
+                      const newBookingsCount = bookingStats?.newBookings ?? serviceBookings.filter((b) => b.status === 'NEW').length;
+                      const spark = buildSparkline(newBookingsCount > 0 ? [0, newBookingsCount] : [0, 0], newBookingsCount > 0 ? 'up' : 'neutral');
+                      return (
+                        <>
+                          <span className="admin-kpi-trend" style={{ color: newBookingsCount > 0 ? '#16A34A' : '#64748B' }}>
+                            {newBookingsCount > 0 ? <TrendingUp size={13} /> : <Minus size={13} />}{' '}
+                            {isStatsLoading ? 'Syncing...' : `${newBookingsCount} new`}
+                          </span>
+                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
+                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" />
+                          </svg>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -2967,10 +3214,19 @@ export const AdminPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="admin-kpi-bottom">
-                    <span className="admin-kpi-trend"><TrendingUp size={13} /> {websiteContactStats.total} total</span>
-                    <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                      <path d="M 2 15 Q 18 8, 30 14 T 58 6" stroke="#16A34A" strokeWidth="2" fill="none" strokeLinecap="round" />
-                    </svg>
+                    {(() => {
+                      const spark = buildSparkline(websiteContactStats.total > 0 ? [0, websiteContactStats.total] : [0, 0], websiteContactStats.total > 0 ? 'up' : 'neutral');
+                      return (
+                        <>
+                          <span className="admin-kpi-trend" style={{ color: websiteContactStats.total > 0 ? '#16A34A' : '#64748B' }}>
+                            {websiteContactStats.total > 0 ? <TrendingUp size={13} /> : <Minus size={13} />} {websiteContactStats.total} total
+                          </span>
+                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
+                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" />
+                          </svg>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
@@ -3202,18 +3458,24 @@ export const AdminPage: React.FC = () => {
                     </button>
                   </div>
                   <div className="admin-top-product-list">
-                    {products.slice(0, 4).map((prod) => (
-                      <div key={prod.id} className="admin-top-product-row">
-                        <div className="admin-top-product-left">
-                          <img src={getUploadUrl(prod.image)} alt={prod.name} className="admin-top-product-thumb" />
-                          <div style={{ minWidth: 0 }}>
-                            <div className="admin-top-product-name">{prod.name}</div>
-                            <div className="admin-top-product-sold">{prod.sold} sold</div>
-                          </div>
-                        </div>
-                        <div className="admin-top-product-revenue">{prod.revenue}</div>
+                    {topSellingProducts.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94A3B8', fontSize: '0.88rem' }}>
+                        No sales data available.
                       </div>
-                    ))}
+                    ) : (
+                      topSellingProducts.map((prod) => (
+                        <div key={prod.id} className="admin-top-product-row">
+                          <div className="admin-top-product-left">
+                            <img src={getUploadUrl(prod.image)} alt={prod.name} className="admin-top-product-thumb" />
+                            <div style={{ minWidth: 0 }}>
+                              <div className="admin-top-product-name">{prod.name}</div>
+                              <div className="admin-top-product-sold">{prod.sold} sold</div>
+                            </div>
+                          </div>
+                          <div className="admin-top-product-revenue">{prod.revenue}</div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -3353,7 +3615,10 @@ export const AdminPage: React.FC = () => {
                         <td style={{ color: '#334155', maxWidth: '240px' }}>{ord.products}</td>
                         <td style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0F291B' }}>{ord.amount}</td>
                         <td>
-                          <span className={`admin-status-badge ${ord.paymentClass}`}>{ord.payment}</span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
+                            <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0F291B' }}>{ord.paymentMethodLabel}</span>
+                            <span className={`admin-status-badge ${ord.paymentClass}`}>{ord.payment}</span>
+                          </div>
                         </td>
                         <td>
                           <select
@@ -4268,22 +4533,50 @@ export const AdminPage: React.FC = () => {
 
                             {/* 7. Status */}
                             <td>
-                              <span
-                                style={{
-                                  backgroundColor: statusStyle.bg,
-                                  color: statusStyle.color,
-                                  border: `1px solid ${statusStyle.border}`,
-                                  padding: '0.25rem 0.6rem',
-                                  borderRadius: '9999px',
-                                  fontSize: '0.72rem',
-                                  fontWeight: 700,
-                                  textTransform: 'uppercase',
-                                  letterSpacing: '0.03em',
-                                  display: 'inline-block',
-                                }}
-                              >
-                                {b.status.replace('_', ' ')}
-                              </span>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start' }}>
+                                <span
+                                  style={{
+                                    backgroundColor: statusStyle.bg,
+                                    color: statusStyle.color,
+                                    border: `1px solid ${statusStyle.border}`,
+                                    padding: '0.2rem 0.55rem',
+                                    borderRadius: '9999px',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 700,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.03em',
+                                    display: 'inline-block',
+                                  }}
+                                >
+                                  {b.status.replace('_', ' ')}
+                                </span>
+                                <select
+                                  aria-label={`Update status for ${b.bookingReference}`}
+                                  value={b.status}
+                                  onChange={async (e) => {
+                                    const nextStatus = e.target.value as ServiceBookingStatus;
+                                    try {
+                                      await mutateBookingStatus({
+                                        id: b.id,
+                                        status: nextStatus,
+                                        adminNotes: b.adminNotes ?? null,
+                                      });
+                                      await Promise.all([refetchBookings(), refetchBookingStats()]);
+                                      showToast(`Updated ${b.bookingReference} to ${nextStatus.replace('_', ' ')}`);
+                                    } catch (err: any) {
+                                      showToast(err?.message || 'Failed to update booking status');
+                                    }
+                                  }}
+                                  className="admin-form-select"
+                                  style={{ padding: '0.28rem 0.5rem', fontSize: '0.75rem', minWidth: '126px' }}
+                                >
+                                  <option value="NEW">New</option>
+                                  <option value="CONTACTED">Contacted</option>
+                                  <option value="IN_PROGRESS">In Progress</option>
+                                  <option value="COMPLETED">Completed</option>
+                                  <option value="CANCELLED">Cancelled</option>
+                                </select>
+                              </div>
                             </td>
 
                             {/* 8. Actions */}
@@ -4360,8 +4653,21 @@ export const AdminPage: React.FC = () => {
                         style={{ width: '80px', height: '80px', borderRadius: '10px', objectFit: 'cover' }}
                       />
                       <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <span className={`admin-status-badge ${cd.severityClass}`}>{cd.severity} Severity</span>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                            <span className={`admin-status-badge ${cd.severityClass}`}>{cd.severity} Severity</span>
+                            <span
+                              className={`admin-status-badge ${
+                                cd.booking.status === 'COMPLETED'
+                                  ? 'paid'
+                                  : cd.booking.status === 'CANCELLED'
+                                  ? 'cancelled'
+                                  : 'pending'
+                              }`}
+                            >
+                              {cd.booking.status.replace('_', ' ')}
+                            </span>
+                          </div>
                           <span style={{ fontSize: '0.72rem', color: '#94A3B8' }}>{cd.time}</span>
                         </div>
                         <h4 style={{ fontSize: '0.95rem', fontWeight: 800, margin: '0.35rem 0 0.15rem' }}>{cd.title}</h4>
@@ -4377,21 +4683,49 @@ export const AdminPage: React.FC = () => {
                       {cd.prescription}
                     </div>
 
-                    <div className="admin-crop-health-footer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.5rem', borderTop: '1px solid #F1F5F9' }}>
+                    <div className="admin-crop-health-footer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', paddingTop: '0.6rem', borderTop: '1px solid #F1F5F9' }}>
                       <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
                         Reported by: <strong>{cd.author}</strong> ({cd.location})
                       </div>
-                      <button
-                        className="admin-primary-btn"
-                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
-                        onClick={() => {
-                          setSelectedCropItem(cd);
-                          setCropPrescription(cd.booking.adminNotes || '');
-                          setIsCropReplyModalOpen(true);
-                        }}
-                      >
-                        <Send size={12} /> Prescribe / Reply
-                      </button>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        <select
+                          aria-label={`Update Crop Doctor status for ${cd.booking.bookingReference}`}
+                          value={cd.booking.status}
+                          onChange={async (e) => {
+                            const nextStatus = e.target.value as ServiceBookingStatus;
+                            try {
+                              await mutateBookingStatus({
+                                id: cd.id,
+                                status: nextStatus,
+                                adminNotes: cd.booking.adminNotes ?? null,
+                              });
+                              showToast(`Updated ${cd.booking.bookingReference} to ${nextStatus.replace('_', ' ')}`);
+                            } catch (err: any) {
+                              showToast(err?.message || 'Failed to update enquiry status.');
+                            }
+                          }}
+                          className="admin-form-select"
+                          style={{ padding: '0.32rem 0.5rem', fontSize: '0.75rem', minWidth: '118px' }}
+                        >
+                          <option value="NEW">New</option>
+                          <option value="CONTACTED">Contacted</option>
+                          <option value="IN_PROGRESS">In Progress</option>
+                          <option value="COMPLETED">Completed</option>
+                          <option value="CANCELLED">Cancelled</option>
+                        </select>
+                        <button
+                          className="admin-primary-btn"
+                          style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
+                          onClick={() => {
+                            setSelectedCropItem(cd);
+                            setCropPrescription(cd.booking.adminNotes || '');
+                            setCropStatus(cd.booking.status === 'NEW' ? 'COMPLETED' : cd.booking.status);
+                            setIsCropReplyModalOpen(true);
+                          }}
+                        >
+                          <Send size={12} /> Prescribe / Reply
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -4402,7 +4736,7 @@ export const AdminPage: React.FC = () => {
           {activeNav === 'Crop Calendar Requests' && (
             <div className="admin-card">
               <div className="admin-card-header"><div><h2 className="admin-welcome-title" style={{ fontSize: '1.4rem' }}>Crop Calendar Requests</h2><p className="admin-welcome-sub">Location, crop, season, soil and irrigation details submitted by farmers.</p></div></div>
-              {cropCalendarRequests.length === 0 ? <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}><CalendarDays size={42} /><h3>No Crop Calendar Requests</h3><p>New submissions will appear here automatically.</p></div> : <div className="admin-table-wrap admin-crop-calendar-table-wrap"><table className="admin-data-table admin-crop-calendar-table"><thead><tr><th>Reference</th><th>Farmer Details</th><th>Location</th><th>Crop</th><th>Season</th><th>Farm Details</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{cropCalendarRequests.map(({ booking, details }) => <tr key={booking.id}><td><strong>{booking.bookingReference}</strong><div style={{ fontSize: '.72rem', color: '#64748B' }}>{details.locationType || '-'}</div></td><td><strong>{booking.name}</strong><div style={{ fontSize: '.75rem', color: '#64748B' }}>{booking.phone}</div><div style={{ fontSize: '.72rem', color: '#64748B' }}>{booking.email || '-'}</div></td><td><strong>{details.district || '-'}</strong><div style={{ fontSize: '.75rem', color: '#64748B' }}>{details.state || '-'}</div><div style={{ fontSize: '.72rem', color: '#64748B' }}>City: {details.city || '-'}<br />Post: {details.postOffice || '-'}</div></td><td><strong style={{ color: '#166534' }}>{details.crop || booking.cropType || '-'}</strong><div style={{ fontSize: '.75rem' }}>{details.variety || 'Variety not specified'}</div></td><td>{details.season || '-'}</td><td><div>Soil: {details.soilType || '-'}</div><div>Irrigation: {details.irrigationType || '-'}</div></td><td>{new Date(booking.createdAt).toLocaleDateString('en-IN')}</td><td><span className={`admin-status-badge ${booking.status === 'COMPLETED' ? 'paid' : booking.status === 'CANCELLED' ? 'cancelled' : 'pending'}`}>{booking.status.replace('_', ' ')}</span></td><td><button className="admin-primary-btn" style={{ padding: '.4rem .7rem', fontSize: '.75rem' }} onClick={() => { setSelectedBookingForUpdate(booking); setAssignBookingId(booking.id); setStatusModalStatus(booking.status); setStatusModalNotes(booking.adminNotes || ''); setStatusModalExpert(''); setIsAssignModalOpen(true); }}>Update Status</button></td></tr>)}</tbody></table></div>}
+              {cropCalendarRequests.length === 0 ? <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}><CalendarDays size={42} /><h3>No Crop Calendar Requests</h3><p>New submissions will appear here automatically.</p></div> : <div className="admin-table-wrap admin-crop-calendar-table-wrap"><table className="admin-data-table admin-crop-calendar-table"><thead><tr><th>Reference</th><th>Farmer Details</th><th>Location</th><th>Crop</th><th>Season</th><th>Farm Details</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{cropCalendarRequests.map(({ booking, details }) => <tr key={booking.id}><td><strong>{booking.bookingReference}</strong><div style={{ fontSize: '.72rem', color: '#64748B' }}>{details.locationType || '-'}</div></td><td><strong>{booking.name}</strong><div style={{ fontSize: '.75rem', color: '#64748B' }}>{booking.phone}</div><div style={{ fontSize: '.72rem', color: '#64748B' }}>{booking.email || '-'}</div></td><td><strong>{details.district || '-'}</strong><div style={{ fontSize: '.75rem', color: '#64748B' }}>{details.state || '-'}</div><div style={{ fontSize: '.72rem', color: '#64748B' }}>City: {details.city || '-'}<br />Post: {details.postOffice || '-'}</div></td><td><strong style={{ color: '#166534' }}>{details.crop || booking.cropType || '-'}</strong><div style={{ fontSize: '.75rem' }}>{details.variety || 'Variety not specified'}</div></td><td>{details.season || '-'}</td><td><div>Soil: {details.soilType || '-'}</div><div>Irrigation: {details.irrigationType || '-'}</div></td><td>{new Date(booking.createdAt).toLocaleDateString('en-IN')}</td><td><div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start' }}><span className={`admin-status-badge ${booking.status === 'COMPLETED' ? 'paid' : booking.status === 'CANCELLED' ? 'cancelled' : 'pending'}`}>{booking.status.replace('_', ' ')}</span><select aria-label={`Update Crop Calendar status for ${booking.bookingReference}`} value={booking.status} onChange={async (e) => { const nextStatus = e.target.value as ServiceBookingStatus; try { await mutateBookingStatus({ id: booking.id, status: nextStatus, adminNotes: booking.adminNotes ?? null }); showToast(`Updated ${booking.bookingReference} to ${nextStatus.replace('_', ' ')}`); } catch (err: any) { showToast(err?.message || 'Failed to update request status'); } }} className="admin-form-select" style={{ padding: '0.28rem 0.5rem', fontSize: '0.75rem', minWidth: '132px' }}><option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="IN_PROGRESS">In Progress</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled / Rejected</option></select></div></td><td><button className="admin-primary-btn" style={{ padding: '.4rem .7rem', fontSize: '.75rem' }} onClick={() => { setSelectedBookingForUpdate(booking); setAssignBookingId(booking.id); setStatusModalStatus(booking.status); setStatusModalNotes(booking.adminNotes || ''); setStatusModalExpert(''); setIsAssignModalOpen(true); }}>Update Status</button></td></tr>)}</tbody></table></div>}
             </div>
           )}
           {/* ================================================================
@@ -5998,7 +6332,7 @@ export const AdminPage: React.FC = () => {
                           mrp: Math.max(rawMrp, rawSellingPrice),
                           sellingPrice: Math.min(rawMrp, rawSellingPrice),
                           stock: Number(v.stock) || 0,
-                          sku: v.sku || buildVariantSku(title, v.label || 'VAR'),
+                          sku: String(v.sku || '').trim(),
                           // Gallery image shown on the product page when this pack size is selected (P2-135).
                           ...(v.imageIndex !== undefined && v.imageIndex !== null && v.imageIndex !== '' ? { imageIndex: Number(v.imageIndex) } : {}),
                         };
@@ -6093,10 +6427,6 @@ export const AdminPage: React.FC = () => {
                           setCmsForm((current: any) => ({
                             ...current,
                             title,
-                            variants: (current.variants || []).map((variant: any) => ({
-                              ...variant,
-                              sku: buildVariantSku(title, variant.label),
-                            })),
                           }));
                         }}
                         placeholder="e.g. Growth Booster for All Crops 500ml"
@@ -6208,7 +6538,6 @@ export const AdminPage: React.FC = () => {
                                   updated[idx] = {
                                     ...updated[idx],
                                     label,
-                                    sku: buildVariantSku(cmsForm.title, label),
                                   };
                                   setCmsForm({ ...cmsForm, variants: updated });
                                 }}
@@ -6878,7 +7207,8 @@ export const AdminPage: React.FC = () => {
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <span className={`admin-status-badge ${selectedOrder.statusClass}`}>Order: {selectedOrder.status}</span>
-                  <div style={{ marginTop: '0.3rem' }}>
+                  <div style={{ marginTop: '0.3rem', display: 'flex', gap: '0.35rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                    <span className="admin-status-badge">{selectedOrder.paymentMethodLabel}</span>
                     <span className={`admin-status-badge ${selectedOrder.paymentClass}`}>Payment Status: {selectedOrder.payment}</span>
                   </div>
                   <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '0.2rem' }}>{selectedOrder.date}</div>
@@ -6936,7 +7266,7 @@ export const AdminPage: React.FC = () => {
                 try {
                   await mutateBookingStatus({
                     id: selectedCropItem.id,
-                    status: 'COMPLETED',
+                    status: cropStatus,
                     adminNotes: cropPrescription.trim(),
                   });
                   setIsCropReplyModalOpen(false);
@@ -6949,6 +7279,20 @@ export const AdminPage: React.FC = () => {
               <div className="admin-modal-body">
                 <div style={{ fontSize: '0.85rem', fontWeight: 700 }}>
                   Case: {selectedCropItem.title} ({selectedCropItem.crop})
+                </div>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Enquiry Status</label>
+                  <select
+                    value={cropStatus}
+                    onChange={(e) => setCropStatus(e.target.value as ServiceBookingStatus)}
+                    className="admin-form-select"
+                  >
+                    <option value="NEW">New</option>
+                    <option value="CONTACTED">Contacted</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="CANCELLED">Cancelled</option>
+                  </select>
                 </div>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Agronomic Treatment & Bio-Products Formulation</label>
@@ -7464,13 +7808,13 @@ export const AdminPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Dropdown if no single booking or to switch */}
-                {serviceBookings.length > 0 && (
+                {/* Dropdown if no single booking was clicked */}
+                {!selectedBookingForUpdate && serviceBookings.length > 0 && (
                   <div className="admin-form-group">
                     <label className="admin-form-label">Selected Booking Reference</label>
                     <select
                       className="admin-form-select"
-                      value={selectedBookingForUpdate?.id || assignBookingId || serviceBookings[0]?.id}
+                      value={assignBookingId || serviceBookings[0]?.id}
                       onChange={(e) => {
                         const b = serviceBookings.find((item) => item.id === e.target.value);
                         if (b) {
@@ -7501,7 +7845,7 @@ export const AdminPage: React.FC = () => {
                     <option value="CONTACTED">CONTACTED - Agronomist Contacted Farmer</option>
                     <option value="IN_PROGRESS">IN_PROGRESS - Assessment / Visit In Progress</option>
                     <option value="COMPLETED">COMPLETED - Service Work Completed</option>
-                    <option value="CANCELLED">CANCELLED - Farmer Cancelled / Duplicate</option>
+                    <option value="CANCELLED">CANCELLED - Cancelled / Rejected</option>
                   </select>
                 </div>
 

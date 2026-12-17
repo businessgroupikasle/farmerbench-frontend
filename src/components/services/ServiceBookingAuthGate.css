@@ -1,0 +1,80 @@
+.service-auth-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2.5rem 1.75rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f8fbf9 0%, #f1f7f3 100%);
+  border: 1.5px dashed #b7d7c2;
+  gap: 0.85rem;
+  min-height: 260px;
+}
+
+.service-auth-gate--compact {
+  padding: 1.75rem 1.25rem;
+  min-height: 200px;
+}
+
+.service-auth-gate__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #e6f4ea;
+  color: #165b2e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(22, 91, 46, 0.12);
+}
+
+.service-auth-gate__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #142a1b;
+  line-height: 1.35;
+}
+
+.service-auth-gate__desc {
+  margin: 0;
+  max-width: 440px;
+  font-size: 0.94rem;
+  color: #4b5e51;
+  line-height: 1.55;
+}
+
+.service-auth-gate__btn {
+  margin-top: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.75rem;
+  border: none;
+  border-radius: 10px;
+  background: #165b2e;
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 14px rgba(22, 91, 46, 0.22);
+}
+
+.service-auth-gate__btn:hover {
+  background: #114724;
+  transform: translateY(-1px);
+}
+
+.service-auth-gate__btn:focus-visible {
+  outline: 3px solid #86efac;
+  outline-offset: 2px;
+}
+
+.service-auth-gate__loading {
+  font-size: 0.92rem;
+  color: #4b5e51;
+  font-weight: 500;
+}

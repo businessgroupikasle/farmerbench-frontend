@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Sprout } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import irrigationImg from '../../assets/smart-irrigation.jpg';
 import monitoringImg from '../../assets/crop-monitoring.jpg';
 import sustainableImg from '../../assets/sustainable-farm.jpg';
@@ -75,7 +75,6 @@ export const HomeServices: React.FC = () => {
         <div className="agriflow-services-header">
           <div>
             <div className="agriflow-service-tag">
-              <Sprout size={16} style={{ color: '#78B833' }} />
               <span>LATEST SERVICE</span>
             </div>
             <h2 className="agriflow-service-title">

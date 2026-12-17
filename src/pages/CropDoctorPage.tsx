@@ -32,6 +32,9 @@ import './CropDoctorPage.css';
 import { serviceBookingService } from '../services/serviceBooking.service';
 import { postalCodeService } from '../services/postalCode.service';
 import { authService } from '../services/auth.service';
+import { useAuth } from '../hooks/useAuth';
+import { ServiceBookingAuthGate } from '../components/services/ServiceBookingAuthGate';
+import { ServiceBookingSuccessActions } from '../components/services/ServiceBookingSuccessActions';
 
 interface PreviewPhoto {
   id: string;
@@ -79,6 +82,7 @@ const LOCAL_PINCODE_MAP: Record<string, { place: string; district: string; state
 };
 
 export const CropDoctorPage: React.FC = () => {
+  const { user } = useAuth();
   // Form State
   const [formData, setFormData] = useState({
     // 1. Crop Details
@@ -109,10 +113,21 @@ export const CropDoctorPage: React.FC = () => {
     preferredLanguage: 'Tamil',
     bestTimeToContact: '9 AM - 12 PM',
     urgency: 'Normal',
-    termsConfirmed: true,
+    termsConfirmed: false,
   });
 
   const [previewPhotos, setPreviewPhotos] = useState<PreviewPhoto[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    const cleanPhone = (user.phone || '').replace(/\D/g, '').slice(-10);
+    setFormData((prev) => ({
+      ...prev,
+      farmerName: prev.farmerName || user.name || '',
+      phone: prev.phone || cleanPhone,
+      email: prev.email || user.email || '',
+    }));
+  }, [user]);
 
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -572,6 +587,8 @@ export const CropDoctorPage: React.FC = () => {
                   </div>
                 )}
 
+                <ServiceBookingSuccessActions reference={bookingReference} />
+
                 <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '2rem' }}>
                   <button
                     type="button"
@@ -589,10 +606,14 @@ export const CropDoctorPage: React.FC = () => {
                 </div>
               </div>
             ) : (
+              <ServiceBookingAuthGate
+                serviceName="Crop Doctor"
+                sectionHash="#diagnosis-form-section"
+              >
               <form onSubmit={handleSubmitDiagnosis}>
                 {/* Header */}
                 <div className="crop-doctor-form-header">
-                  <h2 className="crop-doctor-form-main-title">Submit a Crop Problem</h2>
+                  <h1 className="crop-doctor-form-main-title">Submit a Crop Problem</h1>
                   <p className="crop-doctor-form-subtitle">Fields marked * are required.</p>
 
                   {/* Step Pills Bar */}
@@ -1066,10 +1087,10 @@ export const CropDoctorPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* ❸ SUBSECTION 3: CONTACT & RESPONSE */}
+                {/* ❹ SUBSECTION 4: CONTACT & RESPONSE */}
                 <div id="step-contact-response" className="crop-doctor-form-section-block">
                   <div className="crop-doctor-block-header">
-                    <span className="crop-doctor-block-badge-num">3</span>
+                    <span className="crop-doctor-block-badge-num">4</span>
                     <h3 className="crop-doctor-block-title">Contact & Response</h3>
                   </div>
 
@@ -1251,6 +1272,7 @@ export const CropDoctorPage: React.FC = () => {
                   </p>
                 </div>
               </form>
+              </ServiceBookingAuthGate>
             )}
           </div>
 
@@ -1288,12 +1310,12 @@ export const CropDoctorPage: React.FC = () => {
                 <PhoneCall size={18} style={{ color: '#16A34A' }} />
                 <h4 className="crop-doctor-sidebar-title">Need Immediate Help?</h4>
               </div>
-              <a href="tel:+9193607 63060" className="crop-doctor-contact-btn">
+              <a href="tel:+919360763060" className="crop-doctor-contact-btn">
                 <Phone size={17} style={{ color: '#0F4726' }} />
                 <span>+91 93607 63060</span>
               </a>
               <a
-                href="https://wa.me/9193607 63060?text=Hello%20AgriEra%20Crop%20Doctor,%20I%20need%20urgent%20help%20with%20my%20crop."
+                href="https://wa.me/919360763060?text=Hello%20AgriEra%20Crop%20Doctor,%20I%20need%20urgent%20help%20with%20my%20crop."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="crop-doctor-contact-btn whatsapp"
