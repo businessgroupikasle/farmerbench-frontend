@@ -19,7 +19,6 @@ import {
   MessageCircle,
   Send,
   Lock,
-  Sparkles,
   MapPin,
   FileText,
   X,
@@ -652,7 +651,6 @@ export const CropDoctorPage: React.FC = () => {
                 {hasDraft && (
                   <div className="crop-doctor-draft-banner animate-slide-down">
                     <div className="crop-doctor-draft-info">
-                      <Sparkles size={16} className="crop-doctor-draft-icon" />
                       <span>You have an unsaved diagnostic draft from your previous session.</span>
                     </div>
                     <div className="crop-doctor-draft-actions">
@@ -1080,7 +1078,6 @@ export const CropDoctorPage: React.FC = () => {
 
                   {/* Helper Tip Box */}
                   <div className="crop-doctor-tip-banner">
-                    <Sparkles size={18} className="crop-doctor-tip-icon" />
                     <p className="crop-doctor-tip-text">
                       For a better diagnosis, upload one close-up photo, one full-plant photo and one wider field photo.
                     </p>
@@ -1281,7 +1278,6 @@ export const CropDoctorPage: React.FC = () => {
             {/* Card 1: Tips for Faster Diagnosis */}
             <div className="crop-doctor-sidebar-card">
               <div className="crop-doctor-sidebar-header">
-                <Sparkles size={18} style={{ color: '#16A34A' }} />
                 <h4 className="crop-doctor-sidebar-title">Tips for Faster Diagnosis</h4>
               </div>
               <div className="crop-doctor-sidebar-list">

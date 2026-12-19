@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Star,
   ArrowRight,
-  Sparkles,
   ShoppingBag,
   Package,
   X,
@@ -668,7 +667,6 @@ export const CartPage: React.FC = () => {
                 </button>
               </form>
               <p className="cart-coupon-hint">
-                <Sparkles size={13} />
                 <span>Enter an active coupon code created by the store admin</span>
               </p>
             </div>

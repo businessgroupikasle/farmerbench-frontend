@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Sprout, Award, X, Send, Sparkles } from 'lucide-react';
+import { Check, Sprout, Award, X, Send } from 'lucide-react';
 import mainFieldImg from '../../assets/farming-practices.jpg';
 import vineyardImg from '../../assets/vineyard-hills.jpg';
 import wheatImg from '../../assets/wheat-sunburst.jpg';
@@ -138,7 +138,7 @@ export const HomeAgriculturePractice: React.FC = () => {
                     margin: '0 auto 1.5rem',
                   }}
                 >
-                  <Sparkles size={32} />
+                  <Check size={32} />
                 </div>
                 <h3 style={{ fontSize: '1.5rem', color: '#ffffff', marginBottom: '0.75rem' }}>
                   Thank You for Your Interest!

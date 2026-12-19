@@ -16,7 +16,6 @@ import {
   Clock,
   Layers,
   FlaskConical,
-  Sparkles,
   Award,
   Activity,
   Sliders,
@@ -135,7 +134,7 @@ export const DripIrrigationPage: React.FC = () => {
     {
       number: '8.',
       title: 'Micro-Sprinklers',
-      icon: <Sparkles size={24} />,
+      icon: <Droplets size={24} />,
       desc: 'Overhead micro-jets for close-spaced crops and cooling.',
     },
     {

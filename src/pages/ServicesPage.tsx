@@ -10,7 +10,6 @@ import {
   X,
   Send,
   ArrowRight,
-  Sparkles,
   MapPin,
   Clock,
   Award,
@@ -191,7 +190,7 @@ export const ServicesPage: React.FC = () => {
         <div className="container">
           <div className="services-section-header">
             <span className="services-badge">
-              <Sparkles size={15} /> Comprehensive Farm Solutions
+              Comprehensive Farm Solutions
             </span>
             <h2 className="services-section-title">Specialized Agricultural Services</h2>
             <p className="services-section-subtitle">

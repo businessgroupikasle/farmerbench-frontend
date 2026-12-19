@@ -21,7 +21,6 @@ import {
   MapPin,
   ChevronLeft,
   AlertCircle,
-  Sparkles,
   X,
 } from 'lucide-react';
 import './CartPage.css';
@@ -132,6 +131,7 @@ export const CheckoutPage: React.FC = () => {
   // Payment Method
   // Razorpay is the only supported payment method; Cash on Delivery is not offered (P2-141).
   const paymentMethod: PaymentMethod = 'RAZORPAY';
+  const [canRetryPayment, setCanRetryPayment] = useState(false);
 
   // Calculations
   const isFreeDelivery = subtotal >= freeShippingThreshold;
@@ -337,6 +337,7 @@ export const CheckoutPage: React.FC = () => {
 
   const handlePaymentAndPlaceOrder = async () => {
     setErrorMsg(null);
+    setCanRetryPayment(false);
 
     if (!isAuthenticated) {
       navigate('/login');
@@ -399,6 +400,23 @@ export const CheckoutPage: React.FC = () => {
             email: user?.email || '',
             contact: normalizeIndianMobile(phone),
           },
+          config: {
+            display: {
+              blocks: {
+                agriPayments: {
+                  name: 'Pay using UPI or Cards',
+                  instruments: [
+                    { method: 'upi' },
+                    { method: 'card', types: ['debit', 'credit'] },
+                  ],
+                },
+              },
+              sequence: ['block.agriPayments'],
+              preferences: {
+                show_default_blocks: false,
+              },
+            },
+          },
           theme: {
             color: '#15803D',
           },
@@ -428,7 +446,8 @@ export const CheckoutPage: React.FC = () => {
               navigate(`/order-confirmation/${createdOrder.id}`);
             } catch (verifyErr: any) {
               console.error('Payment verification error:', verifyErr);
-              setErrorMsg(verifyErr.message || 'Payment verification failed.');
+              setErrorMsg(verifyErr.message || 'Payment verification failed. Please retry your payment.');
+              setCanRetryPayment(true);
               addToast({ type: 'error', message: verifyErr.message || 'Payment verification failed' });
               setIsProcessing(false);
             }
@@ -436,6 +455,8 @@ export const CheckoutPage: React.FC = () => {
           modal: {
             ondismiss: async () => {
               setIsProcessing(false);
+              setCanRetryPayment(true);
+              setErrorMsg('Payment was cancelled before completion. Click Retry Payment to try again.');
               try {
                 await paymentService.cancelAttempt(createdOrder.id);
                 queryClient.invalidateQueries({ queryKey: ['orders'] });
@@ -455,6 +476,7 @@ export const CheckoutPage: React.FC = () => {
             failResponse?.error?.reason ||
             'Payment failed. Please retry.';
           setErrorMsg(errorDescription);
+          setCanRetryPayment(true);
           addToast({ type: 'error', message: errorDescription });
           setIsProcessing(false);
           try {
@@ -746,7 +768,7 @@ export const CheckoutPage: React.FC = () => {
                   <div>
                     <h2 className="checkout-card-title">Payment Option</h2>
                     <p className="checkout-card-subtitle">
-                      Choose your preferred payment method
+                      Pay securely online via Razorpay
                     </p>
                   </div>
                 </div>
@@ -806,12 +828,12 @@ export const CheckoutPage: React.FC = () => {
                       </div>
                     </div>
                     <p style={{ fontSize: '0.85rem', color: '#4B5563', margin: '0 0 0.75rem', lineHeight: 1.4 }}>
-                      Instant confirmation via UPI (Google Pay, PhonePe, Paytm), Net Banking (SBI, HDFC, ICICI), Cards & Wallets.
+                      Pay securely via UPI, Debit Card, or Credit Card through Razorpay.
                     </p>
 
-                    {/* Indian Payment Logos / Badges */}
+                    {/* Accepted Razorpay Methods */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      {['UPI / QR', 'Google Pay', 'PhonePe', 'Paytm', 'RuPay', 'Visa / MC', 'NetBanking'].map((b) => (
+                      {['UPI', 'Debit Card', 'Credit Card'].map((b) => (
                         <span key={b} className="checkout-method-tag">
                           {b}
                         </span>
@@ -843,7 +865,7 @@ export const CheckoutPage: React.FC = () => {
                     <span>Connecting to Razorpay...</span>
                   ) : (
                     <>
-                      <span>Pay ₹{grandTotal.toFixed(2)} via Razorpay</span>
+                      <span>{canRetryPayment ? `Retry Payment — ₹${grandTotal.toFixed(2)}` : `Pay Now — ₹${grandTotal.toFixed(2)}`}</span>
                       <Lock size={17} />
                     </>
                   )}
@@ -930,7 +952,6 @@ export const CheckoutPage: React.FC = () => {
                   </button>
                 </form>
                 <p className="cart-coupon-hint">
-                  <Sparkles size={13} />
                   <span>Enter an active coupon code created by the store admin</span>
                 </p>
               </div>

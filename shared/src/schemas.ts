@@ -426,3 +426,50 @@ export type ServiceBookingQueryInput = z.infer<typeof ServiceBookingQuerySchema>
 export type CreateBlogSchemaInput = z.infer<typeof CreateBlogSchema>;
 export type UpdateBlogSchemaInput = z.infer<typeof UpdateBlogSchema>;
 export type BlogQuerySchemaInput = z.infer<typeof BlogQuerySchema>;
+
+const isSafeShopCategoryImageUrl = (val: string): boolean => {
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.startsWith('blob:') || trimmed.startsWith('data:') || trimmed.startsWith('javascript:')) {
+    return false;
+  }
+  if (trimmed.startsWith('/uploads/')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
+
+const isSafeShopCategoryRedirectUrl = (val: string): boolean => {
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+export const CreateShopCategorySchema = z.object({
+  name: z.string().trim().min(1, 'Category name is required').max(80, 'Category name must be at most 80 characters'),
+  imageUrl: z.string().trim().min(1, 'Category image is required').refine(isSafeShopCategoryImageUrl, {
+    message: 'Category image must be an uploaded /uploads/ path or valid HTTP/HTTPS URL (no blob/data URLs).',
+  }),
+  redirectUrl: z.string().trim().min(1, 'Redirect URL is required').refine(isSafeShopCategoryRedirectUrl, {
+    message: 'Redirect URL must be an internal route (e.g. /products?category=seeds) or a valid https:// URL.',
+  }),
+  displayOrder: z.number().int().min(0).max(9999).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const UpdateShopCategorySchema = CreateShopCategorySchema.partial();
+
+export const ReorderShopCategoriesSchema = z.object({
+  ids: z.array(z.string().uuid('Invalid category ID')).min(1, 'At least one category ID is required'),
+});
+
+export type CreateShopCategoryInput = z.infer<typeof CreateShopCategorySchema>;
+export type UpdateShopCategoryInput = z.infer<typeof UpdateShopCategorySchema>;

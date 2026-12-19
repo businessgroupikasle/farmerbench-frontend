@@ -1,7 +1,6 @@
 ﻿import React, { useCallback, useState } from 'react';
 import { HomeHero } from '../components/home/HomeHero';
 import { HomeOurProducts } from '../components/home/HomeOurProducts';
-import { HomeLatestNews } from '../components/home/HomeLatestNews';
 import { HomeSmartHub } from '../components/home/HomeSmartHub';
 import { HomeMarketPrices } from '../components/home/HomeMarketPrices';
 import { HomeCategories } from '../components/home/HomeCategories';
@@ -62,9 +61,6 @@ export const HomePage: React.FC = () => {
 
         {/* Daily agricultural input and crop price snapshot */}
         <HomeMarketPrices />
-
-        {/* Our Latest News / Agricultural Insights Section */}
-        <HomeLatestNews />
       </div>
       </>}
       </div>

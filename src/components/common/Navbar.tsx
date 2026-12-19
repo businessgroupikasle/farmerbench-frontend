@@ -14,7 +14,6 @@ import {
   Menu,
   X,
   Send,
-  Sparkles,
   Tractor,
   Droplets,
   CloudRain,
@@ -60,7 +59,6 @@ export const Navbar: React.FC = () => {
   const isServices = location.pathname === '/services';
   const isCropServices = location.pathname.includes('crop') || location.hash.includes('crop');
   const isProducts = location.pathname === '/products' || location.pathname === '/catalog' || location.pathname.startsWith('/product');
-  const isBlog = location.pathname === '/blog';
   const isContact = location.pathname === '/contact';
 
   return (
@@ -173,10 +171,6 @@ export const Navbar: React.FC = () => {
                   </Link>
                 </div>
               </div>
-
-              <Link to="/blog" className={`agriflow-nav-link ${isBlog ? 'active-text' : ''}`}>
-                Blog
-              </Link>
             </nav>
 
             {/* CTA Button: Contact Us */}
@@ -330,9 +324,6 @@ export const Navbar: React.FC = () => {
             <Link to="/products" onClick={() => setIsMobileMenuOpen(false)} className={`agriflow-nav-link ${isProducts ? 'active-text' : ''}`}>
               Products
             </Link>
-            <Link to="/blog" onClick={() => setIsMobileMenuOpen(false)} className={`agriflow-nav-link ${isBlog ? 'active-text' : ''}`}>
-              Blog
-            </Link>
             <Link
               to="/contact"
               onClick={() => setIsMobileMenuOpen(false)}
@@ -415,7 +406,7 @@ export const Navbar: React.FC = () => {
             {contactSubmitted ? (
               <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
                 <div style={{ width: '60px', height: '60px', borderRadius: '50%', backgroundColor: 'rgba(136, 207, 58, 0.2)', color: '#88CF3A', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
-                  <Sparkles size={32} />
+                  <PackageCheck size={32} />
                 </div>
                 <h3 style={{ fontSize: '1.5rem', color: '#ffffff', marginBottom: '0.75rem' }}>Thank You for Reaching Out!</h3>
                 <p style={{ color: '#94A3B8', fontSize: '0.95rem', marginBottom: '1.5rem' }}>Your message has been sent to the AgriFlow team. We will get back to you within 24 hours.</p>

@@ -5,7 +5,6 @@ import {
   Sprout,
   Calendar,
   Layers,
-  Sparkles,
   FlaskConical,
   Droplets,
   ShieldCheck,
@@ -116,7 +115,7 @@ export const FarmConsultancyPage: React.FC = () => {
     {
       id: 'seed-planting',
       title: 'Seed & Planting',
-      icon: <Sparkles size={24} />,
+      icon: <Sprout size={24} />,
       desc: 'Seed treatment, germination test & optimal spacing.',
     },
     {

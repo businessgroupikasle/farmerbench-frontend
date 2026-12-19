@@ -26,7 +26,6 @@ import {
   ChevronDown,
   Plus,
   X,
-  Sparkles,
   Clock,
   TrendingUp,
   TrendingDown,
@@ -80,6 +79,7 @@ import { BlogPost } from '../types/blog';
 import { adminService, CouponRecord, getCouponStatus, toCouponDateInput, todayCouponDateInput } from '../services/admin.service';
 import { storeSettingsService } from '../services/storeSettings.service';
 import { HeroBannerManager } from '../components/admin/HeroBannerManager';
+import { ShopCategoryManager } from '../components/admin/ShopCategoryManager';
 import { BulkProductImport } from '../components/admin/BulkProductImport';
 import { useServiceBookings, useServiceBookingStats, useServiceBookingMutations } from '../hooks/useServiceBookings';
 import { ServiceBooking, ServiceBookingStatus } from '../types/serviceBooking';
@@ -937,14 +937,13 @@ export const AdminPage: React.FC = () => {
   const { updateOrderStatus } = useOrderMutations();
 
   const formatOrderPaymentMethod = (o: any) => {
-    if (o.paymentMethod === 'CASH_ON_DELIVERY') return 'COD';
+    if (o.paymentMethod === 'CASH_ON_DELIVERY') return 'Legacy COD';
     if (o.paymentMethod === 'RAZORPAY') {
       const detail = String(o.payment?.methodDetail || '').toLowerCase();
-      if (detail === 'card') return 'Razorpay - Card';
-      if (detail === 'upi') return 'Razorpay - UPI';
-      if (detail === 'netbanking') return 'Razorpay - NetBanking';
-      if (detail === 'wallet') return 'Razorpay - Wallet';
-      if (detail) return `Razorpay - ${detail.charAt(0).toUpperCase() + detail.slice(1)}`;
+      if (detail === 'upi') return 'UPI';
+      if (detail === 'debit_card') return 'Debit Card';
+      if (detail === 'credit_card') return 'Credit Card';
+      if (detail === 'card') return 'Card';
       return 'Razorpay';
     }
     return o.paymentMethod || 'Online';
@@ -1791,9 +1790,8 @@ export const AdminPage: React.FC = () => {
     acceptedPaymentMethods: {
       upi: true,
       cards: true,
-      netbanking: true,
-      cod: true,
-      kisanCard: true,
+      netbanking: false,
+      kisanCard: false,
     },
 
     // 4. Notifications
@@ -2192,13 +2190,17 @@ export const AdminPage: React.FC = () => {
   const handleUpdateOrderStatus = async (orderId: string, newStatus: string, _newClass: string) => {
     try {
       const target = orders.find((o) => o.id === orderId);
-      const targetId = target?.realId || orderId;
       const dbStatus = newStatus.toUpperCase() as any;
+      if ((dbStatus === 'SHIPPED' || dbStatus === 'DELIVERED') && target?.paymentStatus !== 'PAID') {
+        showToast('Unpaid orders cannot be marked as Shipped or Delivered.');
+        return;
+      }
+      const targetId = target?.realId || orderId;
       await updateOrderStatus({ id: targetId, data: { orderStatus: dbStatus } });
       refetchOrders();
       showToast('Order status updated to ' + newStatus);
     } catch (err: any) {
-      showToast('Failed to update order status');
+      showToast(err?.message || 'Failed to update order status');
     }
   };
 
@@ -2236,7 +2238,6 @@ export const AdminPage: React.FC = () => {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', backgroundColor: '#F4F7F4' }}>
         <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-          <Sparkles size={32} style={{ color: '#0F4726' }} />
           <p style={{ fontWeight: 600, color: '#475569' }}>Authenticating Administrator...</p>
         </div>
       </div>
@@ -2643,6 +2644,15 @@ export const AdminPage: React.FC = () => {
               <div className="admin-nav-item-left">
                 <ImageIcon size={17} />
                 <span>Banners</span>
+              </div>
+            </button>
+            <button
+              className={`admin-nav-item ${activeNav === 'Shop Categories' ? 'active' : ''}`}
+              onClick={() => setActiveNav('Shop Categories')}
+            >
+              <div className="admin-nav-item-left">
+                <Layers size={17} />
+                <span>Shop Categories</span>
               </div>
             </button>
           </div>
@@ -3593,14 +3603,12 @@ export const AdminPage: React.FC = () => {
                       className={`admin-filter-tab-btn ${orderFilter === st ? 'active' : ''}`}
                       onClick={() => setOrderFilter(st)}
                     >
-                      {st} ({st === 'All' ? orders.length + bulkOrderRequests.length : orders.filter((o) => o.status === st).length})
+                      {st} ({st === 'All' ? orders.length : orders.filter((o) => o.status === st).length})
                     </button>
                   ))}
                 </div>
                 <div style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: 600 }}>
-                  {orderFilter === 'All'
-                    ? `Showing ${filteredOrders.length + bulkOrderRequests.length} total (${filteredOrders.length} checkout, ${bulkOrderRequests.length} bulk)`
-                    : `Showing ${filteredOrders.length} orders`}
+                  {`Showing ${filteredOrders.length} ${filteredOrders.length === 1 ? 'order' : 'orders'}`}
                 </div>
               </div>
 
@@ -3657,8 +3665,8 @@ export const AdminPage: React.FC = () => {
                           >
                             <option value="Processing">Processing</option>
                             <option value="Pending">Pending</option>
-                            <option value="Shipped">Shipped</option>
-                            <option value="Delivered">Delivered</option>
+                            <option value="Shipped" disabled={ord.paymentStatus !== 'PAID'}>Shipped</option>
+                            <option value="Delivered" disabled={ord.paymentStatus !== 'PAID'}>Delivered</option>
                             <option value="Cancelled">Cancelled</option>
                           </select>
                         </td>
@@ -4303,7 +4311,7 @@ export const AdminPage: React.FC = () => {
                 <div className="admin-kpi-card">
                   <div className="admin-kpi-top">
                     <div className="admin-kpi-icon-wrap" style={{ backgroundColor: '#EFF6FF', color: '#2563EB' }}>
-                      <Sparkles size={20} />
+                      <Clock size={20} />
                     </div>
                     <div className="admin-kpi-meta">
                       <span className="admin-kpi-label">New Requests</span>
@@ -4557,50 +4565,40 @@ export const AdminPage: React.FC = () => {
 
                             {/* 7. Status */}
                             <td>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start' }}>
-                                <span
-                                  style={{
-                                    backgroundColor: statusStyle.bg,
-                                    color: statusStyle.color,
-                                    border: `1px solid ${statusStyle.border}`,
-                                    padding: '0.2rem 0.55rem',
-                                    borderRadius: '9999px',
-                                    fontSize: '0.7rem',
-                                    fontWeight: 700,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.03em',
-                                    display: 'inline-block',
-                                  }}
-                                >
-                                  {b.status.replace('_', ' ')}
-                                </span>
-                                <select
-                                  aria-label={`Update status for ${b.bookingReference}`}
-                                  value={b.status}
-                                  onChange={async (e) => {
-                                    const nextStatus = e.target.value as ServiceBookingStatus;
-                                    try {
-                                      await mutateBookingStatus({
-                                        id: b.id,
-                                        status: nextStatus,
-                                        adminNotes: b.adminNotes ?? null,
-                                      });
-                                      await Promise.all([refetchBookings(), refetchBookingStats()]);
-                                      showToast(`Updated ${b.bookingReference} to ${nextStatus.replace('_', ' ')}`);
-                                    } catch (err: any) {
-                                      showToast(err?.message || 'Failed to update booking status');
-                                    }
-                                  }}
-                                  className="admin-form-select"
-                                  style={{ padding: '0.28rem 0.5rem', fontSize: '0.75rem', minWidth: '126px' }}
-                                >
-                                  <option value="NEW">New</option>
-                                  <option value="CONTACTED">Contacted</option>
-                                  <option value="IN_PROGRESS">In Progress</option>
-                                  <option value="COMPLETED">Completed</option>
-                                  <option value="CANCELLED">Cancelled</option>
-                                </select>
-                              </div>
+                              <select
+                                aria-label={`Update status for ${b.bookingReference}`}
+                                value={b.status}
+                                onChange={async (e) => {
+                                  const nextStatus = e.target.value as ServiceBookingStatus;
+                                  try {
+                                    await mutateBookingStatus({
+                                      id: b.id,
+                                      status: nextStatus,
+                                      adminNotes: b.adminNotes ?? null,
+                                    });
+                                    await Promise.all([refetchBookings(), refetchBookingStats()]);
+                                    showToast(`Updated ${b.bookingReference} to ${nextStatus.replace('_', ' ')}`);
+                                  } catch (err: any) {
+                                    showToast(err?.message || 'Failed to update booking status');
+                                  }
+                                }}
+                                className="admin-form-select"
+                                style={{
+                                  padding: '0.28rem 0.55rem',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 700,
+                                  minWidth: '126px',
+                                  backgroundColor: statusStyle.bg,
+                                  color: statusStyle.color,
+                                  border: `1px solid ${statusStyle.border}`,
+                                }}
+                              >
+                                <option value="NEW">New</option>
+                                <option value="CONTACTED">Contacted</option>
+                                <option value="IN_PROGRESS">In Progress</option>
+                                <option value="COMPLETED">Completed</option>
+                                <option value="CANCELLED">Cancelled</option>
+                              </select>
                             </td>
 
                             {/* 8. Actions */}
@@ -5338,6 +5336,15 @@ export const AdminPage: React.FC = () => {
           )}
 
           {/* ================================================================
+              VIEW 13B: SHOP CATEGORIES (HOMEPAGE)
+              ================================================================ */}
+          {activeNav === 'Shop Categories' && (
+            <div className="admin-card">
+              <ShopCategoryManager />
+            </div>
+          )}
+
+          {/* ================================================================
               VIEW 14: ANALYTICS & REPORTS
               ================================================================ */}
           {activeNav === 'Reports' && (
@@ -5957,24 +5964,6 @@ export const AdminPage: React.FC = () => {
                             onChange={(e) => setStoreSettings({
                               ...storeSettings,
                               acceptedPaymentMethods: { ...storeSettings.acceptedPaymentMethods, cards: e.target.checked },
-                            })}
-                          />
-                          <span className="admin-switch-slider" />
-                        </label>
-                      </div>
-
-                      <div className="admin-settings-toggle-card">
-                        <div className="admin-settings-toggle-info">
-                          <span className="admin-settings-toggle-title">💵 Cash on Delivery (COD)</span>
-                          <span className="admin-settings-toggle-desc">Pay cash to field delivery agent upon inspecting package.</span>
-                        </div>
-                        <label className="admin-switch-label">
-                          <input
-                            type="checkbox"
-                            checked={storeSettings.acceptedPaymentMethods.cod}
-                            onChange={(e) => setStoreSettings({
-                              ...storeSettings,
-                              acceptedPaymentMethods: { ...storeSettings.acceptedPaymentMethods, cod: e.target.checked },
                             })}
                           />
                           <span className="admin-switch-slider" />

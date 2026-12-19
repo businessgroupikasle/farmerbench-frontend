@@ -1,45 +1,40 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { useCategories } from '../../hooks/useCategories';
-import { useProducts } from '../../hooks/useProducts';
+import { useShopCategories } from '../../hooks/useShopCategories';
 import { getUploadUrl } from '../../utils/image';
-import organicFarmingImage from '../../assets/categories/agri-era-natural-pest-repellent-bottle-clean.png';
-import chemicalProductsImage from '../../assets/categories/agri-era-chemical-products.png';
-import trapsImage from '../../assets/categories/agri-era-traps.png';
-import SeedlingsImage from '../../assets/categories/seedlings.png';
-import seedsImage from '../../assets/categories/seeds.png';
-import farmEquipmentImage from '../../assets/categories/farm-equipment.png?url';
+import fallbackCategoryImage from '../../assets/categories/agri-era-natural-pest-repellent-bottle-clean.png';
 
-const FALLBACK_IMAGE = organicFarmingImage;
-
-const CATEGORY_IMAGES: Record<string, string> = {
-  'organic-farming': organicFarmingImage,
-  chemical: chemicalProductsImage,
-  traps: trapsImage,
-  seedlings: SeedlingsImage,
-  seeds: seedsImage,
-  'farm-equipment': farmEquipmentImage,
-};
+const isExternalHttpsUrl = (url: string): boolean => /^https:\/\//i.test(url.trim());
 
 export const HomeCategories: React.FC = () => {
-  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
-  const { data: productResponse, isLoading: productsLoading } = useProducts({ limit: 100 });
-  const products = productResponse?.data || [];
+  const { data: categories = [], isLoading, isError } = useShopCategories();
 
-  const hotCategories = useMemo(() => categories
-    .filter((category) => category.isActive !== false)
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map((category) => {
-      const localImage = CATEGORY_IMAGES[category.slug.toLowerCase()];
-      const representative = products.find((product) => product.categoryId === category.id);
-      return {
-        ...category,
-        localImage,
-        displayImage: localImage || category.imageUrl || representative?.images?.[0] || FALLBACK_IMAGE,
-      };
-    }), [categories, products]);
+  const activeCategories = categories
+    .filter((category) => category.isActive)
+    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 
-  if (categoriesLoading || productsLoading || hotCategories.length === 0) return null;
+  if (isLoading) {
+    return (
+      <section className="home-hot-categories" id="categories" aria-labelledby="hot-categories-title">
+        <div className="home-hot-categories-heading">
+          <h2 id="hot-categories-title">Shop by Categories</h2>
+          <span aria-hidden="true" />
+        </div>
+        <div className="home-hot-categories-carousel">
+          <div className="home-hot-categories-rail">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="home-hot-category-card" aria-hidden="true">
+                <div className="home-hot-category-image" style={{ backgroundColor: '#F1F5F9' }} />
+                <h3 style={{ color: 'transparent', backgroundColor: '#F1F5F9', borderRadius: '6px' }}>Loading</h3>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (isError || activeCategories.length === 0) return null;
 
   return (
     <section className="home-hot-categories" id="categories" aria-labelledby="hot-categories-title">
@@ -50,19 +45,47 @@ export const HomeCategories: React.FC = () => {
 
       <div className="home-hot-categories-carousel">
         <div className="home-hot-categories-rail">
-          {hotCategories.map((category) => (
-            <Link key={category.id} to={`/products?category=${category.slug}`} className="home-hot-category-card">
-              <div className="home-hot-category-image">
-                <img
-                  src={category.localImage || getUploadUrl(category.displayImage, FALLBACK_IMAGE)}
-                  alt={category.name}
-                  loading="lazy"
-                  onError={(event) => { event.currentTarget.src = FALLBACK_IMAGE; }}
-                />
-              </div>
-              <h3>{category.name}</h3>
-            </Link>
-          ))}
+          {activeCategories.map((category) => {
+            const cardContent = (
+              <>
+                <div className="home-hot-category-image">
+                  <img
+                    src={getUploadUrl(category.imageUrl, fallbackCategoryImage)}
+                    alt={category.name}
+                    loading="lazy"
+                    onError={(event) => {
+                      event.currentTarget.src = fallbackCategoryImage;
+                    }}
+                  />
+                </div>
+                <h3>{category.name}</h3>
+              </>
+            );
+
+            if (isExternalHttpsUrl(category.redirectUrl)) {
+              return (
+                <a
+                  key={category.id}
+                  href={category.redirectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="home-hot-category-card"
+                >
+                  {cardContent}
+                </a>
+              );
+            }
+
+            return (
+              <Link
+                key={category.id}
+                to={category.redirectUrl || '/products'}
+                className="home-hot-category-card"
+              >
+                {cardContent}
+              </Link>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -33,14 +33,27 @@ export const OrderConfirmationPage: React.FC = () => {
 
   // Wording follows the real payment state (P2-133): "paid" only after payment is confirmed.
   const isPaid = order.paymentStatus === 'PAID';
-  const isCashOnDelivery = order.paymentMethod === 'CASH_ON_DELIVERY';
-  const paymentMethodLabel = isCashOnDelivery ? 'Cash on Delivery' : order.paymentMethod === 'RAZORPAY' ? 'Online (Razorpay)' : order.paymentMethod;
+  const methodDetail = String((order as any)?.payment?.methodDetail || '').toLowerCase();
+  const paymentMethodLabel =
+    order.paymentMethod === 'CASH_ON_DELIVERY'
+      ? 'Legacy COD'
+      : order.paymentMethod === 'RAZORPAY'
+        ? methodDetail === 'upi'
+          ? 'UPI (Razorpay)'
+          : methodDetail === 'debit_card'
+            ? 'Debit Card (Razorpay)'
+            : methodDetail === 'credit_card'
+              ? 'Credit Card (Razorpay)'
+              : methodDetail === 'card'
+                ? 'Card (Razorpay)'
+                : 'Online (Razorpay)'
+        : order.paymentMethod;
   const paymentStatusLabel = isPaid ? 'Paid' : order.paymentStatus === 'FAILED' ? 'Failed' : order.paymentStatus === 'REFUNDED' ? 'Refunded' : 'Pending';
   const headline = isPaid
     ? 'Your payment was processed successfully. We are preparing your items for express insured dispatch.'
-    : isCashOnDelivery
-      ? 'Order placed successfully. Please keep the payable amount ready; payment will be collected on delivery.'
-      : 'Order placed successfully. We are waiting for your payment to be confirmed.';
+    : order.paymentStatus === 'FAILED'
+      ? 'Your payment could not be completed. You can retry payment from checkout.'
+      : 'Order placed. We are waiting for your online payment to be verified.';
 
   return (
     <div style={{ maxWidth: '780px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
@@ -92,9 +105,14 @@ export const OrderConfirmationPage: React.FC = () => {
           </span>
           <span>
             <span style={{ color: 'var(--text-muted)' }}>Payment Status: </span>
-            <Badge variant={isPaid ? 'success' : 'warning'}>{paymentStatusLabel}</Badge>
+            <Badge variant={isPaid ? 'success' : order.paymentStatus === 'FAILED' ? 'danger' : 'warning'}>{paymentStatusLabel}</Badge>
           </span>
         </div>
+        {!isPaid && order.orderStatus !== 'CANCELLED' && (
+          <Link to="/checkout" className="btn btn-primary" style={{ marginTop: '0.5rem' }}>
+            Retry Payment
+          </Link>
+        )}
       </div>
 
       {/* Fulfillment Status Timeline */}

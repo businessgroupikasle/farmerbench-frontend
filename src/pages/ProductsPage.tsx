@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
 import { useFilterStore } from '../store/filterStore';
+import { sortProductsByPriority } from '../utils/productOrder';
 import { ProductGrid } from '../components/product/ProductGrid';
 import { ProductFilters } from '../components/product/ProductFilters';
 import { ProductHero } from '../components/product/ProductHero';
@@ -199,9 +200,14 @@ export const ProductsPage: React.FC = () => {
   const pagination = response?.pagination;
 
   // Safe client-side in-stock filter when enabled
-  const products = inStockOnly
+  const filteredProducts = inStockOnly
     ? rawProducts.filter((p) => p.stock > 0)
     : rawProducts;
+
+  const products =
+    !filters.sortBy || filters.sortBy === 'newest'
+      ? sortProductsByPriority(filteredProducts)
+      : filteredProducts;
 
   // Category quick pills
   const categoryPills = [

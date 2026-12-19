@@ -5,6 +5,7 @@ import { useCategories } from '../../hooks/useCategories';
 import { useProducts } from '../../hooks/useProducts';
 import { formatPrice } from '../../utils/currency';
 import { getUploadUrl } from '../../utils/image';
+import { sortProductsByPriority } from '../../utils/productOrder';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=600&auto=format&fit=crop&q=80';
 
@@ -31,17 +32,17 @@ export const HomeOurProducts: React.FC = () => {
       {
         id: 'best-selling',
         name: 'Best Seller',
-        products: [...products]
-          .filter((product) => product.featured === true && matchesSearch(product))
-          .sort((a, b) => b.rating - a.rating)
-          .slice(0, 8),
+        products: sortProductsByPriority(
+          products.filter((product) => product.featured === true && matchesSearch(product)),
+          (a, b) => b.rating - a.rating
+        ).slice(0, 8),
       },
       ...activeCategories.map((category) => ({
         id: category.id,
         name: category.name,
-        products: products
-          .filter((product) => product.attributes?.showOnHomepage === true && product.categoryId === category.id && matchesSearch(product))
-          .slice(0, 8),
+        products: sortProductsByPriority(
+          products.filter((product) => product.attributes?.showOnHomepage === true && product.categoryId === category.id && matchesSearch(product))
+        ).slice(0, 8),
       })),
     ];
 

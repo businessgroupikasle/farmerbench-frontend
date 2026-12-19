@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Zap,
   Truck,
-  Sparkles,
   CheckCircle2,
   Send,
   Phone,
@@ -711,7 +710,6 @@ export const LoginPage: React.FC = () => {
                   <span>Direct Farm Gate Deliveries in 24-48 Hours</span>
                 </div>
                 <div className="auth-hero-feature-pill">
-                  <Sparkles size={16} className="auth-hero-feature-icon" />
                   <span>Welcome Coupon: ₹120 Off First Order</span>
                 </div>
               </div>

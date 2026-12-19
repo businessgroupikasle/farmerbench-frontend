@@ -18,7 +18,6 @@ import {
   CheckCircle2,
   X,
   Send,
-  Sparkles,
   Edit2,
   Trash2,
   Share2,
@@ -360,6 +359,15 @@ export const ProductDetailPage: React.FC = () => {
     return null;
   };
 
+  const handleSelectImageIndex = (idx: number) => {
+    setSelectedImageIndex(idx);
+    const matchedSize = availablePackSizes.find((size) => getPackSizeImageIndex(size) === idx);
+    if (matchedSize && matchedSize !== effectivePackSize) {
+      setSelectedPackSize(matchedSize);
+      setQuantity(1);
+    }
+  };
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!imageRef.current) return;
     const { left, top, width, height } = imageRef.current.getBoundingClientRect();
@@ -589,7 +597,7 @@ export const ProductDetailPage: React.FC = () => {
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setSelectedImageIndex(idx)}
+                  onClick={() => handleSelectImageIndex(idx)}
                   className={`pdp-thumbnail-item ${selectedImageIndex === idx ? 'active' : ''}`}
                   aria-label={`Select product image ${idx + 1}`}
                 >
@@ -1590,7 +1598,7 @@ export const ProductDetailPage: React.FC = () => {
                     margin: '0 auto 1.5rem',
                   }}
                 >
-                  <Sparkles size={32} />
+                  <CheckCircle2 size={32} />
                 </div>
                 <h3 style={{ fontSize: '1.5rem', color: '#ffffff', marginBottom: '0.75rem' }}>
                   Agronomist Consultation Booked!
@@ -1676,7 +1684,7 @@ export const ProductDetailPage: React.FC = () => {
         productTitle={product.title}
         selectedPackSize={effectivePackSize}
         onClose={() => setIsLightboxOpen(false)}
-        onIndexChange={(idx) => setSelectedImageIndex(idx)}
+        onIndexChange={handleSelectImageIndex}
       />
     </div>
   );

@@ -37,7 +37,7 @@ export const AboutJourney: React.FC = () => {
         {/* Section Header */}
         <div className="about-journey-header">
           <h2 className="about-journey-title">
-            Our Journey <span className="about-journey-leaf">🍃</span>
+            Our Journey
           </h2>
         </div>
 

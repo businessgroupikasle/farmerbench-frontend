@@ -56,26 +56,6 @@ export const AboutDreamGarden: React.FC = () => {
         <div className="about-garden-content-col animate-fade-in">
           {/* Category Tag */}
           <div className="about-garden-tag-wrap">
-            <div className="about-garden-tag-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M12 21C12 21 10 16.5 10 12.5C10 8.5 12 3 12 3C12 3 14 8.5 14 12.5C14 16.5 12 21 12 21Z"
-                  fill="#165B2E"
-                />
-                <path
-                  d="M10 12.5C5.5 12.5 3 8 3 8C3 8 7 7 10 10"
-                  stroke="#165B2E"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M14 12.5C18.5 12.5 21 8 21 8C21 8 17 7 14 10"
-                  stroke="#165B2E"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
             <span className="about-garden-tag-text">Agricultural Solutions</span>
           </div>
 

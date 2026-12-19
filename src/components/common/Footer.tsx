@@ -149,7 +149,6 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className="AgriEra-footer-col-title">Resources</h4>
             <ul className="AgriEra-footer-links-list">
-              <li><Link to="/blog" className="AgriEra-footer-link">Blog</Link></li>
               <li><Link to="/faq" className="AgriEra-footer-link">FAQs</Link></li>
               <li><Link to="/shipping" className="AgriEra-footer-link">Shipping Policy</Link></li>
               <li><Link to="/returns" className="AgriEra-footer-link">Return Policy</Link></li>
