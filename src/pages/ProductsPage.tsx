@@ -7,54 +7,13 @@ import { sortProductsByPriority } from '../utils/productOrder';
 import { ProductGrid } from '../components/product/ProductGrid';
 import { ProductFilters } from '../components/product/ProductFilters';
 import { ProductHero } from '../components/product/ProductHero';
+import { MobileCategoryBrowser } from '../components/product/MobileCategoryBrowser';
 import { CompareDrawer } from '../components/product/CompareDrawer';
 import { Pagination } from '../components/common/Pagination';
 import { Breadcrumb, type BreadcrumbItem } from '../components/common/Breadcrumb';
-import { getUploadUrl } from '../utils/image';
-import organicReference from '../assets/categories/agri-era-natural-pest-repellent-bottle-clean.png';
-import chemicalReference from '../assets/categories/agri-era-chemical-products.png';
-import trapsReference from '../assets/categories/agri-era-traps.png';
-import seedlingsReference from '../assets/categories/seedlings.png';
-import seedsReference from '../assets/categories/seeds.png';
-import farmEquipmentReference from '../assets/categories/farm-equipment.png?url';
-import bananaReference from '../assets/crops/banana.jpg';
-import coconutReference from '../assets/crops/coconut.jpg';
-import fungicideReference from '../assets/trichoderma-fungicide.jpg';
 import { X, SlidersHorizontal, ArrowUpDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import './ProductsPage.css';
 
-const MAIN_CATEGORY_IMAGES: Record<string, string> = {
-  'organic-farming': organicReference,
-  chemical: chemicalReference,
-  traps: trapsReference,
-  seedlings: seedlingsReference,
-  seeds: seedsReference,
-  'farm-equipment': farmEquipmentReference,
-};
-const SUBCATEGORY_REFERENCE_IMAGES: Record<string, string> = {
-  'bio-fertilizers': organicReference,
-  'bio-fungicides': fungicideReference,
-  'bio-pesticides': organicReference,
-  'bio-stimulants': organicReference,
-  'pheromone-trap': trapsReference,
-  'sticky-traps': trapsReference,
-  'light-traps': trapsReference,
-  papaya: seedlingsReference,
-  'tissue-culture-banana': bananaReference,
-  'tuber-banana': bananaReference,
-  watermelon: seedlingsReference,
-  muskmelon: seedlingsReference,
-  'fruit-trees': seedlingsReference,
-  coconut: coconutReference,
-  arecanut: coconutReference,
-  pepper: seedlingsReference,
-  others: seedlingsReference,
-  'horticulture-crops': seedsReference,
-  'field-crops': seedsReference,
-};
-
-const subcategoryReferenceKey = (name: string) =>
-  name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const ProductsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const {
@@ -73,8 +32,6 @@ export const ProductsPage: React.FC = () => {
   } = useFilterStore();
 
   const { data: apiCategories = [] } = useCategories();
-  const { data: mobileCatalogResponse } = useProducts({ page: 1, limit: 100 });
-  const mobileCatalogProducts = mobileCatalogResponse?.data || [];
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const categoryPillsRef = useRef<HTMLDivElement>(null);
   const [searchTerm, setSearchTerm] = useState(filters.search || '');
@@ -150,46 +107,6 @@ export const ProductsPage: React.FC = () => {
       nextParams.delete('category');
     }
     nextParams.delete('subcategory');
-    nextParams.set('page', '1');
-    setSearchParams(nextParams);
-  };
-
-  const activeCategories = apiCategories.filter((category) => category.isActive);
-
-  const firstProductImage = (product?: (typeof mobileCatalogProducts)[number]) =>
-    product?.images?.find((image) => Boolean(image));
-
-  const categoryImage = (category: { id: string; slug?: string | null; imageUrl?: string | null }) => {
-    const categoryKey = (category.slug || '').toLowerCase();
-    const localImage = MAIN_CATEGORY_IMAGES[categoryKey];
-    if (localImage) return localImage;
-    const uploadedImage = category.imageUrl
-      || firstProductImage(mobileCatalogProducts.find((product) => product.categoryId === category.id));
-    return uploadedImage ? getUploadUrl(uploadedImage) : undefined;
-  };
-
-  const subcategoryImage = (subcategory: { id: string; name: string; imageUrl?: string | null }, categoryId: string) => {
-    const searchName = subcategory.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    const categoryProducts = mobileCatalogProducts.filter((product) => product.categoryId === categoryId);
-    const matchedProduct = categoryProducts.find((product) => product.subcategoryId === subcategory.id)
-      || categoryProducts.find((product) => product.subcategory?.name?.toLowerCase() === subcategory.name.toLowerCase())
-      || categoryProducts.find((product) => {
-        const productTitle = product.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
-        return searchName.length > 2 && (productTitle.includes(searchName) || searchName.split(' ').some((word) => word.length > 3 && productTitle.includes(word)));
-      })
-      || categoryProducts.find((product) => firstProductImage(product));
-    const productImage = firstProductImage(matchedProduct);
-    if (productImage) return getUploadUrl(productImage);
-    if (subcategory.imageUrl) return getUploadUrl(subcategory.imageUrl);
-    return SUBCATEGORY_REFERENCE_IMAGES[subcategoryReferenceKey(subcategory.name)];
-  };
-
-  const handleSubcategoryClick = (categorySlug: string, subcategoryId: string) => {
-    setCategory(categorySlug);
-    setSubcategory(subcategoryId);
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.set('category', categorySlug);
-    nextParams.set('subcategory', subcategoryId);
     nextParams.set('page', '1');
     setSearchParams(nextParams);
   };
@@ -464,57 +381,8 @@ export const ProductsPage: React.FC = () => {
       </section>
 
 
-      {!filters.category && (
-      <section className="fb-mobile-category-panel" aria-labelledby="fb-mobile-category-title">
-        <header className="fb-mobile-category-banner">
-          <div>
-            <span>SELECT PRODUCT</span>
-            <strong id="fb-mobile-category-title">CATEGORY</strong>
-          </div>
-          <span className="fb-mobile-category-banner-art" aria-hidden="true">AG</span>
-        </header>
-
-        <div className="fb-mobile-category-content">
-          <h3 className="fb-mobile-category-section-title">Main Categories</h3>
-          <nav className="fb-mobile-subcategory-nav" aria-label="Main product categories">
-            {activeCategories.map((category) => {
-              const categorySlug = category.slug || category.id;
-              const selected = filters.category === categorySlug && !filters.subcategoryId;
-              return (
-                <button key={category.id} type="button" className={'fb-mobile-subcategory-item ' + (selected ? 'active' : '')} onClick={() => handleCategoryClick(categorySlug)} aria-pressed={selected}>
-                  <span className="fb-mobile-subcategory-image-wrap">
-                    {categoryImage(category) ? <img src={categoryImage(category)} alt="" loading="lazy" /> : <span aria-hidden="true">{category.name.charAt(0)}</span>}
-                  </span>
-                  <span className="fb-mobile-subcategory-name">{category.name}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="fb-mobile-subcategory-groups">
-            {activeCategories.map((category) => {
-              const children = (category.subcategories || []).filter((subcategory) => subcategory.isActive);
-              if (!children.length) return null;
-              const categorySlug = category.slug || category.id;
-              return (
-                <section key={category.id} className="fb-mobile-subcategory-group" aria-labelledby={'mobile-subcategory-' + category.id}>
-                  <h3 id={'mobile-subcategory-' + category.id}>{category.name}</h3>
-                  <nav className="fb-mobile-subcategory-nav" aria-label={category.name + ' subcategories'}>
-                    {children.map((subcategory) => (
-                      <button key={subcategory.id} type="button" className={'fb-mobile-subcategory-item ' + (filters.subcategoryId === subcategory.id ? 'active' : '')} onClick={() => handleSubcategoryClick(categorySlug, subcategory.id)} aria-pressed={filters.subcategoryId === subcategory.id}>
-                        <span className="fb-mobile-subcategory-image-wrap">
-                          {subcategoryImage(subcategory, category.id) ? <img src={subcategoryImage(subcategory, category.id)} alt="" loading="lazy" /> : <span aria-hidden="true">{subcategory.name.charAt(0)}</span>}
-                        </span>
-                        <span className="fb-mobile-subcategory-name">{subcategory.name}</span>
-                      </button>
-                    ))}
-                  </nav>
-                </section>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {!filters.category && !filters.subcategoryId && !filters.search && (
+        <MobileCategoryBrowser />
       )}
       {filters.category && (
         <button type="button" className="fb-mobile-back-to-categories hide-desktop" onClick={() => handleCategoryClick('')}>

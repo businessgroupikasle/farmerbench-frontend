@@ -6,7 +6,7 @@ import { HeroCarousel } from '../common/HeroCarousel';
 import { getUploadUrl } from '../../utils/image';
 
 export const AboutHero: React.FC = () => {
-  const { data: banners = [] } = useHeroBanners('ABOUT');
+  const { data: banners = [], isLoading, isError } = useHeroBanners('ABOUT');
   const render = (banner?: any) => (
     <section
       className="about-hero-section"
@@ -35,6 +35,7 @@ export const AboutHero: React.FC = () => {
       <div className="about-hero-soil-strip" />
     </section>
   );
+  if (isLoading || (!isError && !banners.length)) return null;
   return banners.length ? <HeroCarousel banners={banners} renderSlide={(banner) => render(banner)} /> : render();
 };
 

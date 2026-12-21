@@ -624,7 +624,7 @@ export const DashboardPage: React.FC = () => {
               7. PROFILE & SECURITY SUB-VIEW (Direct Backend API Integration)
               ================================================================= */}
           {activeTab === 'profile' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+            <div className="fb-profile-security-grid">
               {/* Profile Details */}
               <div className="fb-card">
                 <h2 className="fb-card-title" style={{ marginBottom: '1.25rem' }}>

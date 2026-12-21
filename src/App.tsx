@@ -15,6 +15,7 @@ import { PageLoader } from './components/common/PageLoader';
 import { useThemeStore } from './store/themeStore';
 import { LanguageProvider } from './context/LanguageContext';
 import { useAuth } from './hooks/useAuth';
+import { storeSettingsService } from './services/storeSettings.service';
 import { AlertTriangle, Clock3, Sprout } from 'lucide-react';
 
 // Keep the landing page in the initial bundle; load secondary pages on demand.
@@ -99,15 +100,59 @@ const AppContent: React.FC = () => {
   const [maintenanceSettings, setMaintenanceSettings] = useState(getMaintenanceSettings);
 
   useEffect(() => {
+    let active = true;
+    const syncFromBackend = async () => {
+      try {
+        const res = await storeSettingsService.get();
+        if (!active || !res.success || !res.data) return;
+        const next: MaintenanceSettings = {
+          ...getMaintenanceSettings(),
+          maintenanceMode: Boolean(res.data.maintenanceMode),
+          maintenanceMessage: res.data.maintenanceMessage || getMaintenanceSettings().maintenanceMessage,
+          storeName: res.data.storeName || getMaintenanceSettings().storeName,
+          businessHours: res.data.businessHours || getMaintenanceSettings().businessHours,
+          supportEmail: res.data.supportEmail || getMaintenanceSettings().supportEmail,
+        };
+        setMaintenanceSettings(next);
+        try {
+          const existing = localStorage.getItem('formerbench_store_settings');
+          const parsed = existing ? JSON.parse(existing) : {};
+          localStorage.setItem('formerbench_store_settings', JSON.stringify({ ...parsed, ...next }));
+        } catch {
+          // Ignore storage quota errors
+        }
+      } catch {
+        // Preserve current state if network is temporarily unavailable
+      }
+    };
+
     const refreshMaintenanceSettings = (event?: Event) => {
       const customSettings = (event as CustomEvent)?.detail;
       setMaintenanceSettings(customSettings ? { ...getMaintenanceSettings(), ...customSettings } : getMaintenanceSettings());
     };
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void syncFromBackend();
+      }
+    };
+
+    void syncFromBackend();
+    const intervalId = window.setInterval(() => {
+      void syncFromBackend();
+    }, 30000);
+
     window.addEventListener('storage', refreshMaintenanceSettings);
     window.addEventListener('store-settings:updated', refreshMaintenanceSettings);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     return () => {
+      active = false;
+      window.clearInterval(intervalId);
       window.removeEventListener('storage', refreshMaintenanceSettings);
       window.removeEventListener('store-settings:updated', refreshMaintenanceSettings);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, []);
   const isAuthPage = ['/login', '/signin', '/signup', '/register'].some((path) =>
@@ -119,8 +164,8 @@ const AppContent: React.FC = () => {
   const isCheckoutFlow = location.pathname === '/cart' || location.pathname === '/checkout';
   const isProductDetailPage = location.pathname.startsWith('/product/');
   const hideNavAndFooter = isAuthPage || isAdminPage;
-  // AdminPage renders its own admin footer; every other route renders the main site Footer.
-  const hideFooter = isAdminPage;
+  // AdminPage renders its own admin footer; auth pages (/login, /signin, /signup, /register) hide the main Footer.
+  const hideFooter = isAdminPage || isAuthPage;
   if (maintenanceSettings.maintenanceMode && !isAdminPage && !isAuthPage) {
     return <MaintenanceScreen settings={maintenanceSettings} />;
   }
@@ -164,6 +209,7 @@ const AppContent: React.FC = () => {
           <Route path="/crop-calendar" element={<CropCalendarPage />} />
           <Route path="/weather" element={<WeatherPage />} />
           <Route path="/products" element={<ProductsPage />} />
+          <Route path="/categories" element={<ProductsPage />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:idOrSlug" element={<BlogDetailPage />} />
           <Route path="/contact" element={<ContactPage />} />

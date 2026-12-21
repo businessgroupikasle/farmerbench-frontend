@@ -15,7 +15,7 @@ interface ProductHeroProps {
 export const ProductHero: React.FC<ProductHeroProps> = ({
   storeName = 'AgriEra',
 }) => {
-  const { data: banners = [] } = useHeroBanners('PRODUCTS');
+  const { data: banners = [], isLoading, isError } = useHeroBanners('PRODUCTS');
 
   const renderHero = (banner?: any) => {
     const desktopBannerImage = banner ? getUploadUrl(banner.desktopImage, heroProductsImg) : heroProductsImg;
@@ -80,6 +80,7 @@ export const ProductHero: React.FC<ProductHeroProps> = ({
     </section>
     );
   };
+  if (isLoading || (!isError && !banners.length)) return null;
   return banners.length ? <HeroCarousel banners={banners} renderSlide={(banner) => renderHero(banner)} /> : renderHero();
 };
 

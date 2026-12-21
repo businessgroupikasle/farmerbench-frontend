@@ -1,5 +1,6 @@
 ﻿import React, { useCallback, useState } from 'react';
 import { HomeHero } from '../components/home/HomeHero';
+import { HomeDiscoverAgriEra } from '../components/home/HomeDiscoverAgriEra';
 import { HomeOurProducts } from '../components/home/HomeOurProducts';
 import { HomeSmartHub } from '../components/home/HomeSmartHub';
 import { HomeMarketPrices } from '../components/home/HomeMarketPrices';
@@ -20,6 +21,9 @@ export const HomePage: React.FC = () => {
 
       <div className={`home-deferred-content ${heroReady ? 'is-ready' : 'is-pending'}`}>
       {heroReady && <>
+      {/* Discover AgriEra Promotional Showcase */}
+      <HomeDiscoverAgriEra />
+
       {/* Shop by Categories Carousel */}
       <HomeCategories />
 

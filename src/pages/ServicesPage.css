@@ -958,6 +958,86 @@
   line-height: 1.6;
 }
 
+@media (max-width: 1024px) {
+  .services-workflow-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 0.9rem;
+    margin-top: 2.5rem;
+    align-items: stretch;
+  }
+
+  .services-workflow-step {
+    height: 100%;
+    padding: 1.45rem 1rem 1.15rem;
+    border-radius: 14px;
+  }
+
+  .services-step-number {
+    width: 30px;
+    height: 30px;
+    font-size: 0.85rem;
+    top: -14px;
+    left: 16px;
+  }
+
+  .services-step-icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 0.85rem;
+    margin-top: 0.35rem;
+  }
+
+  .services-step-title {
+    font-size: 0.98rem;
+    line-height: 1.3;
+    margin-bottom: 0.45rem;
+  }
+
+  .services-step-desc {
+    font-size: 0.8rem;
+    line-height: 1.48;
+    margin: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .services-workflow-grid {
+    gap: 1.35rem 0.65rem;
+    margin-top: 2rem;
+  }
+
+  .services-workflow-step {
+    padding: 1.25rem 0.75rem 0.95rem;
+    border-radius: 12px;
+  }
+
+  .services-step-number {
+    width: 26px;
+    height: 26px;
+    font-size: 0.78rem;
+    top: -12px;
+    left: 12px;
+  }
+
+  .services-step-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    margin-bottom: 0.65rem;
+    margin-top: 0.25rem;
+  }
+
+  .services-step-title {
+    font-size: 0.9rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .services-step-desc {
+    font-size: 0.74rem;
+    line-height: 1.42;
+  }
+}
+
 /* --------------------------------------------------------------------------
    4. Impact Metrics & Stats Bar
    -------------------------------------------------------------------------- */

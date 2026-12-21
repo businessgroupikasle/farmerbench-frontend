@@ -27,9 +27,6 @@ import {
   Plus,
   X,
   Clock,
-  TrendingUp,
-  TrendingDown,
-  Minus,
   Star,
   CheckCircle2,
   FileText,
@@ -59,6 +56,7 @@ import {
   Menu,
   UserCheck,
   UserX,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useAdminReviews, useAllProducts, useProductMutations } from '../hooks/useProducts';
@@ -72,6 +70,7 @@ import './AdminPage.css';
 // Assets
 import farmerLogo from '../assets/AgriEra-logo-optimized1.png';
 import cropDoctorHeroImg from '../assets/crop-doctor-hero.jpg';
+import adminWelcomeImg from '../assets/admin-dashboard-welcome.webp';
 import { useCustomers, useCustomerMutations } from '../hooks/useCustomers';
 import { useAdminOrders, useOrderMutations } from '../hooks/useOrders';
 import { useBlogs, useBlogMutations } from '../hooks/useBlogs';
@@ -80,6 +79,7 @@ import { adminService, CouponRecord, getCouponStatus, toCouponDateInput, todayCo
 import { storeSettingsService } from '../services/storeSettings.service';
 import { HeroBannerManager } from '../components/admin/HeroBannerManager';
 import { ShopCategoryManager } from '../components/admin/ShopCategoryManager';
+import { PromotionalShowcaseManager } from '../components/admin/PromotionalShowcaseManager';
 import { BulkProductImport } from '../components/admin/BulkProductImport';
 import { useServiceBookings, useServiceBookingStats, useServiceBookingMutations } from '../hooks/useServiceBookings';
 import { ServiceBooking, ServiceBookingStatus } from '../types/serviceBooking';
@@ -349,8 +349,53 @@ export const AdminPage: React.FC = () => {
     });
   };
 
-  // Active View Tab
-  const [activeNav, setActiveNav] = useState('Dashboard');
+  // Active View Tab (persisted across refresh & ?tab= URL parameter)
+  const [activeNav, setActiveNav] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'Dashboard';
+    const valid = new Set([
+      'Dashboard',
+      'Orders', 'Products', 'Categories', 'Inventory', 'Customers', 'Coupons',
+      'Service Bookings', 'Crop Doctor', 'Crop Calendar Requests', 'Experts',
+      'Banners', 'Promotional Showcase', 'Shop Categories',
+      'Blog', 'Reviews & Feedback', 'Contacts',
+      'Reports',
+      'Users & Roles', 'Settings',
+    ]);
+    const param = new URLSearchParams(window.location.search).get('tab');
+    if (param && valid.has(param)) return param;
+    const saved = window.sessionStorage.getItem('agriera_admin_active_nav');
+    if (saved && valid.has(saved)) return saved;
+    return 'Dashboard';
+  });
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    window.sessionStorage.setItem('agriera_admin_active_nav', activeNav);
+    const url = new URL(window.location.href);
+    if (activeNav === 'Dashboard') {
+      url.searchParams.delete('tab');
+    } else {
+      url.searchParams.set('tab', activeNav);
+    }
+    window.history.replaceState({}, '', url.toString());
+
+    const groupMap: Record<string, string[]> = {
+      COMMERCE: ['Orders', 'Products', 'Categories', 'Inventory', 'Customers', 'Coupons'],
+      SERVICES: ['Service Bookings', 'Crop Doctor', 'Crop Calendar Requests', 'Experts'],
+      'HOMEPAGE MANAGEMENT': ['Banners', 'Promotional Showcase', 'Shop Categories'],
+      'CONTENT & ENGAGEMENT': ['Blog', 'Reviews & Feedback', 'Contacts'],
+      ANALYTICS: ['Reports'],
+      SYSTEM: ['Users & Roles', 'Settings'],
+    };
+    const owner = Object.keys(groupMap).find((g) => groupMap[g].includes(activeNav));
+    if (owner) {
+      setCollapsedGroups((prev) => (prev[owner] ? { ...prev, [owner]: false } : prev));
+    }
+  }, [activeNav]);
+
+  const toggleNavGroup = (groupKey: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
+  };
   const [dateRange, setDateRange] = useState('Last 30 Days');
   const [chartMetric, setChartMetric] = useState<'revenue' | 'orders'>('revenue');
   const [searchQuery, setSearchQuery] = useState('');
@@ -958,6 +1003,10 @@ export const AdminPage: React.FC = () => {
 
   const orders = (adminOrdersData?.orders || [])
     .filter((o: any) => {
+      // Hide Legacy COD orders from Orders Management (only display online payment orders)
+      if (o.paymentMethod === 'CASH_ON_DELIVERY') {
+        return false;
+      }
       // Exclude abandoned unpaid Razorpay attempts unless already cancelled/finalized
       if (o.paymentMethod === 'RAZORPAY' && o.paymentStatus === 'PENDING' && o.orderStatus !== 'CANCELLED') {
         return false;
@@ -1050,87 +1099,6 @@ export const AdminPage: React.FC = () => {
       .filter(isEligibleSalesOrder)
       .reduce((sum: number, o: any) => sum + (Number(o.rawPrice) || 0), 0);
   }, [dashboardOrders]);
-
-  const kpiGrowth = React.useMemo(() => {
-    const now = new Date();
-    let prevStart: Date | null = null;
-    let prevEnd: Date | null = null;
-
-    if (dateRange === 'Today (Live)' || dateRange === 'Today') {
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      prevStart = new Date(todayStart);
-      prevStart.setDate(prevStart.getDate() - 1);
-      prevEnd = todayStart;
-    } else if (dateRange === 'Yesterday') {
-      const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-      prevStart = new Date(yesterdayStart);
-      prevStart.setDate(prevStart.getDate() - 1);
-      prevEnd = yesterdayStart;
-    } else if (dateRange === 'Last 7 Days') {
-      const curStart = new Date(now.getTime() - 7 * 86400000);
-      prevStart = new Date(curStart.getTime() - 7 * 86400000);
-      prevEnd = curStart;
-    } else if (dateRange === 'Last 30 Days') {
-      const curStart = new Date(now.getTime() - 30 * 86400000);
-      prevStart = new Date(curStart.getTime() - 30 * 86400000);
-      prevEnd = curStart;
-    } else if (dateRange === 'This Month') {
-      prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      prevEnd = new Date(now.getFullYear(), now.getMonth(), 1);
-    } else if (dateRange === 'This Year') {
-      prevStart = new Date(now.getFullYear() - 1, 0, 1);
-      prevEnd = new Date(now.getFullYear(), 0, 1);
-    }
-
-    const computeTrend = (currentVal: number, prevVal: number): { label: string; direction: 'up' | 'down' | 'neutral' } => {
-      if (!prevStart || !prevEnd) {
-        return { label: 'N/A', direction: 'neutral' };
-      }
-      if (currentVal === 0 && prevVal === 0) {
-        return { label: '0%', direction: 'neutral' };
-      }
-      if (prevVal === 0) {
-        return { label: 'N/A', direction: currentVal > 0 ? 'up' : 'neutral' };
-      }
-      const pct = ((currentVal - prevVal) / prevVal) * 100;
-      const rounded = Math.abs(pct).toFixed(1).replace(/\.0$/, '');
-      if (pct > 0) return { label: `+${rounded}%`, direction: 'up' };
-      if (pct < 0) return { label: `-${rounded}%`, direction: 'down' };
-      return { label: '0%', direction: 'neutral' };
-    };
-
-    const prevOrders =
-      prevStart && prevEnd
-        ? orders.filter((o: any) => {
-            const t = new Date(o.createdAt).getTime();
-            return Number.isFinite(t) && t >= prevStart!.getTime() && t < prevEnd!.getTime();
-          })
-        : [];
-
-    const prevRevenue = prevOrders
-      .filter(isEligibleSalesOrder)
-      .reduce((sum: number, o: any) => sum + (Number(o.rawPrice) || 0), 0);
-
-    return {
-      revenue: computeTrend(totalRevenue, prevRevenue),
-      orders: computeTrend(dashboardOrders.length, prevOrders.length),
-    };
-  }, [orders, dashboardOrders, totalRevenue, dateRange]);
-
-  const buildSparkline = (values: number[], direction: 'up' | 'down' | 'neutral' = 'neutral') => {
-    const hasActivity = values.some((v) => v > 0);
-    if (!hasActivity) {
-      return { path: 'M 2 14 L 58 14', stroke: '#CBD5E1' };
-    }
-    const max = Math.max(...values, 1);
-    const pts = values.map((v, i) => {
-      const x = 2 + (i * 56) / Math.max(values.length - 1, 1);
-      const y = 17 - (v / max) * 13;
-      return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    });
-    const stroke = direction === 'down' ? '#DC2626' : '#16A34A';
-    return { path: pts.join(' '), stroke };
-  };
 
   // Live Revenue Overview buckets generated from database orders and selected period
   const revenueChart = React.useMemo(() => {
@@ -1834,13 +1802,23 @@ export const AdminPage: React.FC = () => {
     let active = true;
     storeSettingsService.get().then((response) => {
       if (!active || !response.success || !response.data) return;
-      setStoreSettings((current: typeof DEFAULT_SETTINGS) => ({
-        ...current,
-        standardShippingFee: String(response.data!.standardShippingFee),
-        freeShippingThreshold: String(response.data!.freeShippingThreshold),
-        shippingPolicyEffectiveDate: (response.data!.shippingPolicyEffectiveDate || '').slice(0, 10),
-        returnPolicyEffectiveDate: (response.data!.returnPolicyEffectiveDate || '').slice(0, 10),
-      }));
+      setStoreSettings((current: typeof DEFAULT_SETTINGS) => {
+        const merged = {
+          ...current,
+          standardShippingFee: String(response.data!.standardShippingFee),
+          freeShippingThreshold: String(response.data!.freeShippingThreshold),
+          shippingPolicyEffectiveDate: (response.data!.shippingPolicyEffectiveDate || '').slice(0, 10),
+          returnPolicyEffectiveDate: (response.data!.returnPolicyEffectiveDate || '').slice(0, 10),
+          maintenanceMode: Boolean(response.data!.maintenanceMode),
+          maintenanceMessage: response.data!.maintenanceMessage || current.maintenanceMessage,
+          storeName: response.data!.storeName || current.storeName,
+          businessHours: response.data!.businessHours || current.businessHours,
+          supportEmail: response.data!.supportEmail || current.supportEmail,
+        };
+        localStorage.setItem('formerbench_store_settings', JSON.stringify(merged));
+        window.dispatchEvent(new CustomEvent('store-settings:updated', { detail: merged }));
+        return merged;
+      });
     }).catch((error: Error) => {
       showToast(`Could not load delivery settings: ${error.message}`);
     });
@@ -1866,6 +1844,11 @@ export const AdminPage: React.FC = () => {
         freeShippingThreshold: freeThreshold,
         shippingPolicyEffectiveDate: storeSettings.shippingPolicyEffectiveDate || null,
         returnPolicyEffectiveDate: storeSettings.returnPolicyEffectiveDate || null,
+        maintenanceMode: Boolean(storeSettings.maintenanceMode),
+        maintenanceMessage: storeSettings.maintenanceMessage,
+        storeName: storeSettings.storeName,
+        businessHours: storeSettings.businessHours,
+        supportEmail: storeSettings.supportEmail,
       });
       if (!response.success || !response.data) {
         throw new Error(response.message || 'The server did not save the delivery settings');
@@ -1897,6 +1880,11 @@ export const AdminPage: React.FC = () => {
           const response = await storeSettingsService.update({
             standardShippingFee: Number(DEFAULT_SETTINGS.standardShippingFee),
             freeShippingThreshold: Number(DEFAULT_SETTINGS.freeShippingThreshold),
+            maintenanceMode: false,
+            maintenanceMessage: DEFAULT_SETTINGS.maintenanceMessage,
+            storeName: DEFAULT_SETTINGS.storeName,
+            businessHours: DEFAULT_SETTINGS.businessHours,
+            supportEmail: DEFAULT_SETTINGS.supportEmail,
           });
           if (!response.success || !response.data) {
             throw new Error(response.message || 'The server did not reset the delivery settings');
@@ -2498,196 +2486,337 @@ export const AdminPage: React.FC = () => {
           </button>
 
           {/* Section: COMMERCE */}
-          <div className="admin-nav-group">
-            <span className="admin-nav-group-title">Commerce</span>
-            <button
-              className={`admin-nav-item ${activeNav === 'Orders' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Orders')}
-            >
-              <div className="admin-nav-item-left">
-                <ShoppingCart size={17} />
-                <span>Orders</span>
-              </div>
-              <span className="admin-nav-badge badge-green">{orders.length}</span>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Products' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Products')}
-            >
-              <div className="admin-nav-item-left">
-                <Package size={17} />
-                <span>Products</span>
-              </div>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Categories' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Categories')}
-            >
-              <div className="admin-nav-item-left">
-                <Layers size={17} />
-                <span>Categories</span>
-              </div>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Inventory' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Inventory')}
-            >
-              <div className="admin-nav-item-left">
-                <Boxes size={17} />
-                <span>Inventory</span>
-              </div>
-              <span className="admin-nav-badge badge-green" title={`${products.length} active inventory items`}>
-                {products.length}
-              </span>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Customers' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Customers')}
-            >
-              <div className="admin-nav-item-left">
-                <Users size={17} />
-                <span>Customers</span>
-              </div>
-              <span className="admin-nav-badge badge-green">{customers.length}</span>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Coupons' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Coupons')}
-            >
-              <div className="admin-nav-item-left">
-                <TicketPercent size={17} />
-                <span>Coupons</span>
-              </div>
-            </button>
-          </div>
+          {(() => {
+            const pendingOrdersCount = orders.filter((o) => o.orderStatus === 'PENDING' || o.status === 'Pending').length;
+            const lowStockCount = products.filter((p) => p.stock <= 10).length;
+            const newBookingsCount = bookingStats?.newBookings ?? serviceBookings.filter((b) => b.status === 'NEW').length;
+            const newCropDoctorCount = cropDoctorRequests.filter((r) => r.booking.status === 'NEW').length;
+            const newCalendarCount = cropCalendarRequests.filter((r) => r.booking.status === 'NEW').length;
 
-          {/* Section: SERVICES */}
-          <div className="admin-nav-group">
-            <span className="admin-nav-group-title">Services</span>
-            <button
-              className={`admin-nav-item ${activeNav === 'Service Bookings' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Service Bookings')}
-            >
-              <div className="admin-nav-item-left">
-                <CalendarCheck size={17} />
-                <span>Service Bookings</span>
-              </div>
-              <span className="admin-nav-badge badge-green">{bookingStats?.totalBookings ?? serviceBookings.length}</span>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Crop Doctor' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Crop Doctor')}
-            >
-              <div className="admin-nav-item-left">
-                <Stethoscope size={17} />
-                <span>Crop Doctor</span>
-              </div>
-              <span className="admin-nav-badge badge-green">{cropDoctorRequests.length}</span>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Crop Calendar Requests' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Crop Calendar Requests')}
-            >
-              <div className="admin-nav-item-left"><CalendarDays size={17} /><span>Crop Calendar Requests</span></div>
-              <span className="admin-nav-badge badge-green">{cropCalendarRequests.length}</span>
-            </button>            <button
-              className={`admin-nav-item ${activeNav === 'Experts' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Experts')}
-            >
-              <div className="admin-nav-item-left">
-                <GraduationCap size={17} />
-                <span>Experts</span>
-              </div>
-            </button>
-          </div>
+            return (
+              <>
+                <div className="admin-nav-group">
+                  <button
+                    type="button"
+                    className="admin-nav-group-toggle"
+                    onClick={() => toggleNavGroup('COMMERCE')}
+                    aria-expanded={!collapsedGroups['COMMERCE']}
+                  >
+                    <span className="admin-nav-group-title">Commerce</span>
+                    <ChevronDown
+                      size={13}
+                      className={`admin-nav-group-chevron ${collapsedGroups['COMMERCE'] ? 'is-collapsed' : ''}`}
+                    />
+                  </button>
+                  {!collapsedGroups['COMMERCE'] && (
+                    <div className="admin-nav-group-items">
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Orders' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Orders')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <ShoppingCart size={17} />
+                          <span>Orders</span>
+                        </div>
+                        {pendingOrdersCount > 0 && (
+                          <span className="admin-nav-badge badge-orange" title={`${pendingOrdersCount} pending orders`}>
+                            {pendingOrdersCount}
+                          </span>
+                        )}
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Products' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Products')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <Package size={17} />
+                          <span>Products</span>
+                        </div>
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Categories' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Categories')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <Layers size={17} />
+                          <span>Categories</span>
+                        </div>
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Inventory' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Inventory')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <Boxes size={17} />
+                          <span>Inventory</span>
+                        </div>
+                        {lowStockCount > 0 && (
+                          <span className="admin-nav-badge badge-orange" title={`${lowStockCount} low-stock products`}>
+                            {lowStockCount}
+                          </span>
+                        )}
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Customers' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Customers')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <Users size={17} />
+                          <span>Customers</span>
+                        </div>
+                        {customers.length > 0 && (
+                          <span className="admin-nav-badge badge-green">{customers.length}</span>
+                        )}
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Coupons' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Coupons')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <TicketPercent size={17} />
+                          <span>Coupons</span>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-          {/* Section: CONTENT */}
-          <div className="admin-nav-group">
-            <span className="admin-nav-group-title">Content</span>
-            <button
-              className={`admin-nav-item ${activeNav === 'Reviews & Feedback' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Reviews & Feedback')}
-            >
-              <div className="admin-nav-item-left">
-                <MessageSquareQuote size={17} />
-                <span>Reviews & Feedback</span>
-              </div>
-              <span className="admin-nav-badge badge-green">
-                {reviews.length}
-              </span>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Contacts' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Contacts')}
-            >
-              <div className="admin-nav-item-left">
-                <Mail size={17} />
-                <span>Contacts</span>
-              </div>
-              <span className="admin-nav-badge badge-orange">
-                {websiteContactStats.unread}
-              </span>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Blog' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Blog')}
-            >
-              <div className="admin-nav-item-left">
-                <BookOpen size={17} />
-                <span>Blog</span>
-              </div>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Banners' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Banners')}
-            >
-              <div className="admin-nav-item-left">
-                <ImageIcon size={17} />
-                <span>Banners</span>
-              </div>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Shop Categories' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Shop Categories')}
-            >
-              <div className="admin-nav-item-left">
-                <Layers size={17} />
-                <span>Shop Categories</span>
-              </div>
-            </button>
-          </div>
+                {/* Section: SERVICES */}
+                <div className="admin-nav-group">
+                  <button
+                    type="button"
+                    className="admin-nav-group-toggle"
+                    onClick={() => toggleNavGroup('SERVICES')}
+                    aria-expanded={!collapsedGroups['SERVICES']}
+                  >
+                    <span className="admin-nav-group-title">Services</span>
+                    <ChevronDown
+                      size={13}
+                      className={`admin-nav-group-chevron ${collapsedGroups['SERVICES'] ? 'is-collapsed' : ''}`}
+                    />
+                  </button>
+                  {!collapsedGroups['SERVICES'] && (
+                    <div className="admin-nav-group-items">
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Service Bookings' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Service Bookings')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <CalendarCheck size={17} />
+                          <span>Service Bookings</span>
+                        </div>
+                        {newBookingsCount > 0 && (
+                          <span className="admin-nav-badge badge-green" title={`${newBookingsCount} pending service bookings`}>
+                            {newBookingsCount}
+                          </span>
+                        )}
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Crop Doctor' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Crop Doctor')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <Stethoscope size={17} />
+                          <span>Crop Doctor</span>
+                        </div>
+                        {newCropDoctorCount > 0 && (
+                          <span className="admin-nav-badge badge-green">{newCropDoctorCount}</span>
+                        )}
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Crop Calendar Requests' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Crop Calendar Requests')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <CalendarDays size={17} />
+                          <span>Crop Calendar Requests</span>
+                        </div>
+                        {newCalendarCount > 0 && (
+                          <span className="admin-nav-badge badge-green">{newCalendarCount}</span>
+                        )}
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Experts' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Experts')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <GraduationCap size={17} />
+                          <span>Experts</span>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-          {/* Section: SYSTEM */}
-          <div className="admin-nav-group">
-            <span className="admin-nav-group-title">System</span>
-            <button
-              className={`admin-nav-item ${activeNav === 'Reports' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Reports')}
-            >
-              <div className="admin-nav-item-left">
-                <BarChart3 size={17} />
-                <span>Reports</span>
-              </div>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Users & Roles' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Users & Roles')}
-            >
-              <div className="admin-nav-item-left">
-                <UserCog size={17} />
-                <span>Users & Roles</span>
-              </div>
-            </button>
-            <button
-              className={`admin-nav-item ${activeNav === 'Settings' ? 'active' : ''}`}
-              onClick={() => setActiveNav('Settings')}
-            >
-              <div className="admin-nav-item-left">
-                <Settings size={17} />
-                <span>Settings</span>
-              </div>
-            </button>
-          </div>
+                {/* Section: HOMEPAGE MANAGEMENT */}
+                <div className="admin-nav-group">
+                  <button
+                    type="button"
+                    className="admin-nav-group-toggle"
+                    onClick={() => toggleNavGroup('HOMEPAGE MANAGEMENT')}
+                    aria-expanded={!collapsedGroups['HOMEPAGE MANAGEMENT']}
+                  >
+                    <span className="admin-nav-group-title">Homepage Management</span>
+                    <ChevronDown
+                      size={13}
+                      className={`admin-nav-group-chevron ${collapsedGroups['HOMEPAGE MANAGEMENT'] ? 'is-collapsed' : ''}`}
+                    />
+                  </button>
+                  {!collapsedGroups['HOMEPAGE MANAGEMENT'] && (
+                    <div className="admin-nav-group-items">
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Banners' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Banners')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <ImageIcon size={17} />
+                          <span>Hero Banners</span>
+                        </div>
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Promotional Showcase' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Promotional Showcase')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <Sparkles size={17} />
+                          <span>Promotional Showcase</span>
+                        </div>
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Shop Categories' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Shop Categories')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <Layers size={17} />
+                          <span>Shop Categories</span>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Section: CONTENT & ENGAGEMENT */}
+                <div className="admin-nav-group">
+                  <button
+                    type="button"
+                    className="admin-nav-group-toggle"
+                    onClick={() => toggleNavGroup('CONTENT & ENGAGEMENT')}
+                    aria-expanded={!collapsedGroups['CONTENT & ENGAGEMENT']}
+                  >
+                    <span className="admin-nav-group-title">Content &amp; Engagement</span>
+                    <ChevronDown
+                      size={13}
+                      className={`admin-nav-group-chevron ${collapsedGroups['CONTENT & ENGAGEMENT'] ? 'is-collapsed' : ''}`}
+                    />
+                  </button>
+                  {!collapsedGroups['CONTENT & ENGAGEMENT'] && (
+                    <div className="admin-nav-group-items">
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Blog' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Blog')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <BookOpen size={17} />
+                          <span>Blog</span>
+                        </div>
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Reviews & Feedback' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Reviews & Feedback')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <MessageSquareQuote size={17} />
+                          <span>Reviews &amp; Feedback</span>
+                        </div>
+                        {reviews.length > 0 && (
+                          <span className="admin-nav-badge badge-green">{reviews.length}</span>
+                        )}
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Contacts' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Contacts')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <Mail size={17} />
+                          <span>Contact Enquiries</span>
+                        </div>
+                        {websiteContactStats.unread > 0 && (
+                          <span className="admin-nav-badge badge-orange">{websiteContactStats.unread}</span>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Section: ANALYTICS */}
+                <div className="admin-nav-group">
+                  <button
+                    type="button"
+                    className="admin-nav-group-toggle"
+                    onClick={() => toggleNavGroup('ANALYTICS')}
+                    aria-expanded={!collapsedGroups['ANALYTICS']}
+                  >
+                    <span className="admin-nav-group-title">Analytics</span>
+                    <ChevronDown
+                      size={13}
+                      className={`admin-nav-group-chevron ${collapsedGroups['ANALYTICS'] ? 'is-collapsed' : ''}`}
+                    />
+                  </button>
+                  {!collapsedGroups['ANALYTICS'] && (
+                    <div className="admin-nav-group-items">
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Reports' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Reports')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <BarChart3 size={17} />
+                          <span>Reports</span>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Section: SYSTEM */}
+                <div className="admin-nav-group">
+                  <button
+                    type="button"
+                    className="admin-nav-group-toggle"
+                    onClick={() => toggleNavGroup('SYSTEM')}
+                    aria-expanded={!collapsedGroups['SYSTEM']}
+                  >
+                    <span className="admin-nav-group-title">System</span>
+                    <ChevronDown
+                      size={13}
+                      className={`admin-nav-group-chevron ${collapsedGroups['SYSTEM'] ? 'is-collapsed' : ''}`}
+                    />
+                  </button>
+                  {!collapsedGroups['SYSTEM'] && (
+                    <div className="admin-nav-group-items">
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Users & Roles' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Users & Roles')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <UserCog size={17} />
+                          <span>Users &amp; Roles</span>
+                        </div>
+                      </button>
+                      <button
+                        className={`admin-nav-item ${activeNav === 'Settings' ? 'active' : ''}`}
+                        onClick={() => setActiveNav('Settings')}
+                      >
+                        <div className="admin-nav-item-left">
+                          <Settings size={17} />
+                          <span>Settings</span>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* Sidebar Footer User Widget */}
@@ -2993,15 +3122,14 @@ export const AdminPage: React.FC = () => {
 
           {/* Right Header Actions */}
           <div className="admin-header-actions">
-            {/* Live Sync Status & Manual Refresh Button */}
+            {/* Manual Refresh Button */}
             <button
               className="admin-sync-btn"
               onClick={handleLiveRefresh}
-              title={`Database is live. Last synced at ${lastSyncedTime}. Click to refresh now.`}
+              title={`Refresh dashboard data (Last synced at ${lastSyncedTime})`}
+              aria-label="Refresh dashboard data"
             >
-              <span className="admin-live-pulse-dot" />
-              <RefreshCw size={13} className={isLiveSyncing ? 'spinning' : ''} />
-              <span>{isLiveSyncing ? 'Syncing...' : 'Live'}</span>
+              <RefreshCw size={14} className={isLiveSyncing ? 'spinning' : ''} />
             </button>
 
             {/* Interactive Live Date / Date Range Selector */}
@@ -3080,137 +3208,80 @@ export const AdminPage: React.FC = () => {
               ================================================================ */}
           {activeNav === 'Dashboard' && (
             <>
-              {/* Welcome & Quick Action Strip */}
-              <div className="admin-welcome-strip">
-                <div>
+              {/* Agriculture-Themed Welcome Banner */}
+              <div className="admin-welcome-banner">
+                <div className="admin-welcome-banner-content">
                   <h1 className="admin-welcome-title">
                     {greeting}, {user?.name?.trim()?.split(/\s+/)[0] || 'Admin'}
                   </h1>
                   <p className="admin-welcome-sub">Here's what's happening with AgriEra today.</p>
+                  <div className="admin-welcome-controls">
+                    <button onClick={openAddProductCMS} className="admin-primary-btn">
+                      <Plus size={16} /> Add Product
+                    </button>
+                  </div>
                 </div>
-                <div className="admin-welcome-controls">
-                  <button onClick={openAddProductCMS} className="admin-primary-btn">
-                    <Plus size={16} /> Add Product
-                  </button>
+                <div className="admin-welcome-banner-media" aria-hidden="true">
+                  <img
+                    src={adminWelcomeImg}
+                    alt=""
+                    className="admin-welcome-banner-img"
+                    loading="eager"
+                  />
                 </div>
               </div>
 
-              {/* 5 KPI CARDS */}
-              <div className="admin-kpi-grid">
-                <div className="admin-kpi-card" onClick={() => setActiveNav('Reports')} style={{ cursor: 'pointer' }}>
+              {/* 6 KPI CARDS */}
+              <div className="admin-kpi-grid admin-dashboard-kpi-grid">
+                <div
+                  className="admin-kpi-card admin-kpi-card--featured"
+                  onClick={() => setActiveNav('Reports')}
+                  style={{ cursor: 'pointer' }}
+                >
                   <div className="admin-kpi-top">
-                    <div className="admin-kpi-icon-wrap bg-rev">
-                      <span style={{ fontSize: '1.25rem', fontWeight: 800 }}>₹</span>
+                    <div className="admin-kpi-icon-wrap bg-rev-featured">
+                      <span style={{ fontSize: '1.15rem', fontWeight: 800 }}>₹</span>
                     </div>
                     <div className="admin-kpi-meta">
                       <span className="admin-kpi-label">Total Revenue</span>
                       <span className="admin-kpi-value">₹{totalRevenue.toLocaleString('en-IN')}</span>
                     </div>
                   </div>
-                  <div className="admin-kpi-bottom">
-                    {(() => {
-                      const spark = buildSparkline(revenueChart.points.map((pt) => pt.value), kpiGrowth.revenue.direction);
-                      const trendColor = kpiGrowth.revenue.direction === 'down' ? '#DC2626' : kpiGrowth.revenue.direction === 'up' ? '#16A34A' : '#64748B';
-                      return (
-                        <>
-                          <span className="admin-kpi-trend" style={{ color: trendColor }}>
-                            {kpiGrowth.revenue.direction === 'up' ? <TrendingUp size={13} /> : kpiGrowth.revenue.direction === 'down' ? <TrendingDown size={13} /> : <Minus size={13} />}
-                            {' '}{kpiGrowth.revenue.label}
-                          </span>
-                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        </>
-                      );
-                    })()}
-                  </div>
                 </div>
 
                 <div className="admin-kpi-card" onClick={() => setActiveNav('Orders')} style={{ cursor: 'pointer' }}>
                   <div className="admin-kpi-top">
-                    <div className="admin-kpi-icon-wrap bg-ord"><ShoppingCart size={20} /></div>
+                    <div className="admin-kpi-icon-wrap bg-ord"><ShoppingCart size={19} /></div>
                     <div className="admin-kpi-meta">
                       <span className="admin-kpi-label">Total Orders</span>
                       <span className="admin-kpi-value">{dashboardOrders.length}</span>
                     </div>
                   </div>
-                  <div className="admin-kpi-bottom">
-                    {(() => {
-                      const spark = buildSparkline(
-                        dashboardOrders.length > 0 ? revenueChart.points.map((pt) => pt.value) : [0, 0],
-                        kpiGrowth.orders.direction
-                      );
-                      const trendColor = kpiGrowth.orders.direction === 'down' ? '#DC2626' : kpiGrowth.orders.direction === 'up' ? '#16A34A' : '#64748B';
-                      return (
-                        <>
-                          <span className="admin-kpi-trend" style={{ color: trendColor }}>
-                            {kpiGrowth.orders.direction === 'up' ? <TrendingUp size={13} /> : kpiGrowth.orders.direction === 'down' ? <TrendingDown size={13} /> : <Minus size={13} />}
-                            {' '}{kpiGrowth.orders.label}
-                          </span>
-                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        </>
-                      );
-                    })()}
-                  </div>
                 </div>
 
                 <div className="admin-kpi-card" onClick={() => setActiveNav('Products')} style={{ cursor: 'pointer' }}>
                   <div className="admin-kpi-top">
-                    <div className="admin-kpi-icon-wrap bg-prd"><Package size={20} /></div>
+                    <div className="admin-kpi-icon-wrap bg-prd"><Package size={19} /></div>
                     <div className="admin-kpi-meta">
                       <span className="admin-kpi-label">Products</span>
                       <span className="admin-kpi-value">{products.length}</span>
                     </div>
                   </div>
-                  <div className="admin-kpi-bottom">
-                    {(() => {
-                      const newProductsInRange = products.filter((p: any) => isWithinSelectedRange(p.createdAt)).length;
-                      const spark = buildSparkline(newProductsInRange > 0 ? [0, newProductsInRange] : [0, 0], newProductsInRange > 0 ? 'up' : 'neutral');
-                      return (
-                        <>
-                          <span className="admin-kpi-trend" style={{ color: newProductsInRange > 0 ? '#16A34A' : '#64748B' }}>
-                            {newProductsInRange > 0 ? <TrendingUp size={13} /> : <Minus size={13} />} {newProductsInRange} new
-                          </span>
-                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" />
-                          </svg>
-                        </>
-                      );
-                    })()}
-                  </div>
                 </div>
 
                 <div className="admin-kpi-card" onClick={() => setActiveNav('Customers')} style={{ cursor: 'pointer' }}>
                   <div className="admin-kpi-top">
-                    <div className="admin-kpi-icon-wrap bg-cst"><Users size={20} /></div>
+                    <div className="admin-kpi-icon-wrap bg-cst"><Users size={19} /></div>
                     <div className="admin-kpi-meta">
                       <span className="admin-kpi-label">Customers</span>
                       <span className="admin-kpi-value">{customers.length}</span>
                     </div>
                   </div>
-                  <div className="admin-kpi-bottom">
-                    {(() => {
-                      const newCustomersInRange = customers.filter((c: any) => isWithinSelectedRange(c.createdAt)).length;
-                      const spark = buildSparkline(newCustomersInRange > 0 ? [0, newCustomersInRange] : [0, 0], newCustomersInRange > 0 ? 'up' : 'neutral');
-                      return (
-                        <>
-                          <span className="admin-kpi-trend" style={{ color: newCustomersInRange > 0 ? '#16A34A' : '#64748B' }}>
-                            {newCustomersInRange > 0 ? <TrendingUp size={13} /> : <Minus size={13} />} {newCustomersInRange} new
-                          </span>
-                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" />
-                          </svg>
-                        </>
-                      );
-                    })()}
-                  </div>
                 </div>
 
                 <div className="admin-kpi-card" onClick={() => setActiveNav('Service Bookings')} style={{ cursor: 'pointer' }}>
                   <div className="admin-kpi-top">
-                    <div className="admin-kpi-icon-wrap bg-srv"><CalendarCheck size={20} /></div>
+                    <div className="admin-kpi-icon-wrap bg-srv"><CalendarCheck size={19} /></div>
                     <div className="admin-kpi-meta">
                       <span className="admin-kpi-label">Service Bookings</span>
                       <span className="admin-kpi-value">
@@ -3220,47 +3291,15 @@ export const AdminPage: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <div className="admin-kpi-bottom">
-                    {(() => {
-                      const newBookingsCount = bookingStats?.newBookings ?? serviceBookings.filter((b) => b.status === 'NEW').length;
-                      const spark = buildSparkline(newBookingsCount > 0 ? [0, newBookingsCount] : [0, 0], newBookingsCount > 0 ? 'up' : 'neutral');
-                      return (
-                        <>
-                          <span className="admin-kpi-trend" style={{ color: newBookingsCount > 0 ? '#16A34A' : '#64748B' }}>
-                            {newBookingsCount > 0 ? <TrendingUp size={13} /> : <Minus size={13} />}{' '}
-                            {isStatsLoading ? 'Syncing...' : `${newBookingsCount} new`}
-                          </span>
-                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" />
-                          </svg>
-                        </>
-                      );
-                    })()}
-                  </div>
                 </div>
 
                 <div className="admin-kpi-card" onClick={() => setActiveNav('Contacts')} style={{ cursor: 'pointer' }}>
                   <div className="admin-kpi-top">
-                    <div className="admin-kpi-icon-wrap bg-msg"><Mail size={20} /></div>
+                    <div className="admin-kpi-icon-wrap bg-msg"><Mail size={19} /></div>
                     <div className="admin-kpi-meta">
                       <span className="admin-kpi-label">Contact Messages</span>
                       <span className="admin-kpi-value">{websiteContactStats.unread}</span>
                     </div>
-                  </div>
-                  <div className="admin-kpi-bottom">
-                    {(() => {
-                      const spark = buildSparkline(websiteContactStats.total > 0 ? [0, websiteContactStats.total] : [0, 0], websiteContactStats.total > 0 ? 'up' : 'neutral');
-                      return (
-                        <>
-                          <span className="admin-kpi-trend" style={{ color: websiteContactStats.total > 0 ? '#16A34A' : '#64748B' }}>
-                            {websiteContactStats.total > 0 ? <TrendingUp size={13} /> : <Minus size={13} />} {websiteContactStats.total} total
-                          </span>
-                          <svg className="admin-kpi-sparkline" viewBox="0 0 60 20" fill="none">
-                            <path d={spark.path} stroke={spark.stroke} strokeWidth="2" fill="none" strokeLinecap="round" />
-                          </svg>
-                        </>
-                      );
-                    })()}
                   </div>
                 </div>
               </div>
@@ -3300,28 +3339,53 @@ export const AdminPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div style={{ position: 'relative', width: '100%', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                    <svg className="admin-area-chart-svg" viewBox="0 0 700 200" preserveAspectRatio="none" role="img" aria-label={`Live ${chartMetric} chart`}>
-                      <defs>
-                        <linearGradient id="revenueGradMain" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#15803D" stopOpacity="0.22" />
-                          <stop offset="100%" stopColor="#15803D" stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
-                      {[20, 60, 100, 140].map((y) => <line key={y} x1="40" y1={y} x2="680" y2={y} stroke="#F1F5F9" strokeWidth="1" />)}
-                      <line x1="40" y1="175" x2="680" y2="175" stroke="#E2E8F0" strokeWidth="1" />
-                      <path d={revenueChart.areaPath} fill="url(#revenueGradMain)" />
-                      <path d={revenueChart.linePath} fill="none" stroke="#15803D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                      {revenueChart.points.map((point, index) => (
-                        <circle key={index} cx={point.x} cy={point.y} r="3.5" fill="#15803D" stroke="#FFFFFF" strokeWidth="2">
-                          <title>{chartMetric === 'revenue' ? `₹${point.value.toLocaleString('en-IN')}` : `${point.value} orders`}</title>
-                        </circle>
-                      ))}
-                    </svg>
+                  <div className="admin-chart-body">
+                    {(chartMetric === 'revenue' ? totalRevenue === 0 : dashboardOrders.length === 0) ? (
+                      <div className="admin-chart-empty-wrap">
+                        <div className="admin-chart-empty-overlay">
+                          <div className="admin-chart-empty-icon">
+                            <BarChart3 size={20} />
+                          </div>
+                          <p className="admin-chart-empty-text">
+                            {chartMetric === 'revenue'
+                              ? 'No revenue recorded in this period'
+                              : 'No orders recorded in this period'}
+                          </p>
+                        </div>
+                        <svg className="admin-area-chart-svg" viewBox="0 0 700 180" preserveAspectRatio="none" role="img" aria-label={`Empty ${chartMetric} chart`}>
+                          {[28, 72, 116].map((y) => (
+                            <line key={y} x1="24" y1={y} x2="676" y2={y} stroke="#F1F5F9" strokeWidth="1" strokeDasharray="4 4" />
+                          ))}
+                          <line x1="24" y1="158" x2="676" y2="158" stroke="#15803D" strokeWidth="2" />
+                          {revenueChart.points.map((point, index) => (
+                            <circle key={index} cx={point.x} cy={158} r="3.5" fill="#15803D" stroke="#FFFFFF" strokeWidth="1.5" />
+                          ))}
+                        </svg>
+                      </div>
+                    ) : (
+                      <svg className="admin-area-chart-svg" viewBox="0 0 700 200" preserveAspectRatio="none" role="img" aria-label={`Live ${chartMetric} chart`}>
+                        <defs>
+                          <linearGradient id="revenueGradMain" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#15803D" stopOpacity="0.22" />
+                            <stop offset="100%" stopColor="#15803D" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        {[20, 60, 100, 140].map((y) => <line key={y} x1="40" y1={y} x2="680" y2={y} stroke="#F1F5F9" strokeWidth="1" />)}
+                        <line x1="40" y1="175" x2="680" y2="175" stroke="#E2E8F0" strokeWidth="1" />
+                        <path d={revenueChart.areaPath} fill="url(#revenueGradMain)" />
+                        <path d={revenueChart.linePath} fill="none" stroke="#15803D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                        {revenueChart.points.map((point, index) => (
+                          <circle key={index} cx={point.x} cy={point.y} r="3.5" fill="#15803D" stroke="#FFFFFF" strokeWidth="2">
+                            <title>{chartMetric === 'revenue' ? `₹${point.value.toLocaleString('en-IN')}` : `${point.value} orders`}</title>
+                          </circle>
+                        ))}
+                      </svg>
+                    )}
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.4rem 2rem 0 2.5rem', fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600 }}>
+                    <div className="admin-chart-x-labels">
                       {revenueChart.labels.map((label, index) => <span key={`${label}-${index}`}>{label}</span>)}
-                    </div>                  </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Donut Chart */}
@@ -3330,92 +3394,109 @@ export const AdminPage: React.FC = () => {
                     <h3 className="admin-card-title">Order Status</h3>
                   </div>
 
-                  <div className="admin-donut-container">
-                    <div className="admin-donut-chart-box">
-                      <svg width="130" height="130" viewBox="0 0 42 42">
-                        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#E2E8F0" strokeWidth="5.5" />
-                        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#10B981" strokeWidth="5.5" strokeDasharray="55.6 44.4" strokeDashoffset="25" />
-                        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#3B82F6" strokeWidth="5.5" strokeDasharray="23.7 76.3" strokeDashoffset="-30.6" />
-                        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#F59E0B" strokeWidth="5.5" strokeDasharray="11.4 88.6" strokeDashoffset="-54.3" />
-                        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#EA580C" strokeWidth="5.5" strokeDasharray="6.9 93.1" strokeDashoffset="-65.7" />
-                        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#EF4444" strokeWidth="5.5" strokeDasharray="2.4 97.6" strokeDashoffset="-72.6" />
-                      </svg>
-                      <div className="admin-donut-center-text">
-                        <span className="admin-donut-count">{orders.length}</span>
-                        <span className="admin-donut-sub">Active</span>
-                      </div>
-                    </div>
+                  {(() => {
+                    const pendingCount = orders.filter((o) => o.status === 'Pending').length;
+                    const processingCount = orders.filter((o) => o.status === 'Processing').length;
+                    const shippedCount = orders.filter((o) => o.status === 'Shipped').length;
+                    const deliveredCount = orders.filter((o) => o.status === 'Delivered').length;
+                    const statusSegments = [
+                      { label: 'Pending', count: pendingCount, color: '#F59E0B' },
+                      { label: 'Processing', count: processingCount, color: '#3B82F6' },
+                      { label: 'Shipped', count: shippedCount, color: '#8B5CF6' },
+                      { label: 'Delivered', count: deliveredCount, color: '#10B981' },
+                    ];
+                    const totalOrdersCount = orders.length;
+                    let cumulativePct = 0;
 
-                    <div className="admin-donut-legend-list">
-                      <div className="admin-donut-legend-row">
-                        <div className="admin-donut-legend-left">
-                          <span className="admin-chart-legend-dot" style={{ backgroundColor: '#EA580C' }} />
-                          <span>Pending</span>
+                    return (
+                      <div className="admin-donut-container">
+                        <div className="admin-donut-chart-box">
+                          <svg width="130" height="130" viewBox="0 0 42 42" role="img" aria-label={`Order status distribution (${totalOrdersCount} orders)`}>
+                            <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#E2E8E5" strokeWidth="5.5" />
+                            {totalOrdersCount > 0 && statusSegments.map((seg) => {
+                              if (seg.count === 0) return null;
+                              const pct = (seg.count / totalOrdersCount) * 100;
+                              const offset = 25 - cumulativePct;
+                              cumulativePct += pct;
+                              return (
+                                <circle
+                                  key={seg.label}
+                                  cx="21"
+                                  cy="21"
+                                  r="15.915"
+                                  fill="transparent"
+                                  stroke={seg.color}
+                                  strokeWidth="5.5"
+                                  strokeDasharray={`${pct} ${100 - pct}`}
+                                  strokeDashoffset={offset}
+                                >
+                                  <title>{`${seg.label}: ${seg.count}`}</title>
+                                </circle>
+                              );
+                            })}
+                          </svg>
+                          <div className="admin-donut-center-text">
+                            <span className="admin-donut-count">{totalOrdersCount}</span>
+                            <span className="admin-donut-sub">Orders</span>
+                          </div>
                         </div>
-                        <span className="admin-donut-legend-val">
-                          {orders.filter((o) => o.status === 'Pending').length}
-                        </span>
-                      </div>
-                      <div className="admin-donut-legend-row">
-                        <div className="admin-donut-legend-left">
-                          <span className="admin-chart-legend-dot" style={{ backgroundColor: '#F59E0B' }} />
-                          <span>Processing</span>
+
+                        <div className="admin-donut-legend-list">
+                          {statusSegments.map((seg) => (
+                            <div key={seg.label} className="admin-donut-legend-row">
+                              <div className="admin-donut-legend-left">
+                                <span className="admin-chart-legend-dot" style={{ backgroundColor: totalOrdersCount === 0 ? '#CBD5E1' : seg.color }} />
+                                <span>{seg.label}</span>
+                              </div>
+                              <span className="admin-donut-legend-val">{seg.count}</span>
+                            </div>
+                          ))}
                         </div>
-                        <span className="admin-donut-legend-val">
-                          {orders.filter((o) => o.status === 'Processing').length}
-                        </span>
                       </div>
-                      <div className="admin-donut-legend-row">
-                        <div className="admin-donut-legend-left">
-                          <span className="admin-chart-legend-dot" style={{ backgroundColor: '#3B82F6' }} />
-                          <span>Shipped</span>
-                        </div>
-                        <span className="admin-donut-legend-val">
-                          {orders.filter((o) => o.status === 'Shipped').length}
-                        </span>
-                      </div>
-                      <div className="admin-donut-legend-row">
-                        <div className="admin-donut-legend-left">
-                          <span className="admin-chart-legend-dot" style={{ backgroundColor: '#10B981' }} />
-                          <span>Delivered</span>
-                        </div>
-                        <span className="admin-donut-legend-val">
-                          {orders.filter((o) => o.status === 'Delivered').length}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                    );
+                  })()}
                 </div>
 
-                {/* Quick Alerts Column */}
-                <div className="admin-alert-col">
-                  <div className="admin-alert-card-item">
-                    <div className="admin-alert-icon-box orange"><Boxes size={20} /></div>
-                    <div className="admin-alert-text-box">
-                      <span className="admin-alert-title">{products.filter((p) => p.stock <= 10).length} Low Stock Products</span>
-                      <button onClick={() => setActiveNav('Inventory')} className="admin-alert-action-link" style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left' }}>
-                        Review Inventory →
-                      </button>
-                    </div>
+                {/* Needs Attention Card */}
+                <div className="admin-card admin-needs-attention-card">
+                  <div className="admin-card-header" style={{ marginBottom: '0.75rem' }}>
+                    <h3 className="admin-card-title">Needs attention</h3>
                   </div>
 
-                  <div className="admin-alert-card-item">
-                    <div className="admin-alert-icon-box red"><Star size={20} /></div>
-                    <div className="admin-alert-text-box">
-                      <span className="admin-alert-title">{reviews.length} User Product Reviews</span>
-                      <button onClick={() => setActiveNav('Reviews & Feedback')} className="admin-alert-action-link" style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left' }}>
-                        View Reviews →
-                      </button>
+                  <div className="admin-attention-list">
+                    <div className="admin-attention-row">
+                      <div className="admin-alert-icon-box orange"><Boxes size={18} /></div>
+                      <div className="admin-attention-info">
+                        <span className="admin-attention-label">Low stock products</span>
+                        <button onClick={() => setActiveNav('Inventory')} className="admin-alert-action-link">
+                          Review Inventory →
+                        </button>
+                      </div>
+                      <span className="admin-attention-count">{products.filter((p) => p.stock <= 10).length}</span>
                     </div>
-                  </div>
 
-                  <div className="admin-alert-card-item">
-                    <div className="admin-alert-icon-box blue"><Users size={20} /></div>
-                    <div className="admin-alert-text-box">
-                      <span className="admin-alert-title">{(bookingStats?.newBookings ?? serviceBookings.filter((b) => b.status === 'NEW').length)} New Service Requests</span>
-                      <button onClick={() => setActiveNav('Service Bookings')} className="admin-alert-action-link" style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left' }}>
-                        Assign Experts →
-                      </button>
+                    <div className="admin-attention-row">
+                      <div className="admin-alert-icon-box red"><Star size={18} /></div>
+                      <div className="admin-attention-info">
+                        <span className="admin-attention-label">Product reviews</span>
+                        <button onClick={() => setActiveNav('Reviews & Feedback')} className="admin-alert-action-link">
+                          View Reviews →
+                        </button>
+                      </div>
+                      <span className="admin-attention-count">{reviews.length}</span>
+                    </div>
+
+                    <div className="admin-attention-row">
+                      <div className="admin-alert-icon-box blue"><Users size={18} /></div>
+                      <div className="admin-attention-info">
+                        <span className="admin-attention-label">Service requests</span>
+                        <button onClick={() => setActiveNav('Service Bookings')} className="admin-alert-action-link">
+                          Assign Experts →
+                        </button>
+                      </div>
+                      <span className="admin-attention-count">
+                        {bookingStats?.newBookings ?? serviceBookings.filter((b) => b.status === 'NEW').length}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -3446,8 +3527,16 @@ export const AdminPage: React.FC = () => {
                       <tbody>
                         {dashboardRecentOrders.length === 0 ? (
                           <tr>
-                            <td colSpan={7} style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94A3B8' }}>
-                              No orders found {searchQuery ? `matching "${searchQuery}"` : `for ${dateRange}`}.
+                            <td colSpan={7} className="admin-orders-empty-cell">
+                              <div className="admin-empty-state-box">
+                                <div className="admin-empty-state-icon">
+                                  <Truck size={20} />
+                                </div>
+                                <div className="admin-empty-state-title">No orders found</div>
+                                <div className="admin-empty-state-sub">
+                                  No orders found {searchQuery ? `matching "${searchQuery}"` : `for ${dateRange}`}.
+                                </div>
+                              </div>
                             </td>
                           </tr>
                         ) : (
@@ -3493,8 +3582,14 @@ export const AdminPage: React.FC = () => {
                   </div>
                   <div className="admin-top-product-list">
                     {topSellingProducts.length === 0 ? (
-                      <div style={{ textAlign: 'center', padding: '2rem 1rem', color: '#94A3B8', fontSize: '0.88rem' }}>
-                        No sales data available.
+                      <div className="admin-empty-state-box" style={{ padding: '2rem 1rem' }}>
+                        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                          <ellipse cx="24" cy="40" rx="14" ry="3.5" fill="#D1D5DB" />
+                          <path d="M24 39V22" stroke="#166534" strokeWidth="2.5" strokeLinecap="round" />
+                          <path d="M24 25C24 18 32 14 37 16C36 22 30 26 24 25Z" fill="#22C55E" />
+                          <path d="M24 27C24 20 16 16 11 18C12 24 18 28 24 27Z" fill="#16A34A" />
+                        </svg>
+                        <div className="admin-empty-state-sub">No sales data available.</div>
                       </div>
                     ) : (
                       topSellingProducts.map((prod) => (
@@ -3809,7 +3904,7 @@ export const AdminPage: React.FC = () => {
               VIEW 4: CATEGORIES MANAGEMENT
               ================================================================ */}
           {activeNav === 'Categories' && (
-            <div className="admin-card">
+            <div className="admin-card admin-taxonomy-view">
               <div className="admin-card-header">
                 <div>
                   <h2 className="admin-welcome-title" style={{ fontSize: '1.4rem' }}>Category Taxonomy</h2>
@@ -3820,39 +3915,73 @@ export const AdminPage: React.FC = () => {
                 </button>
               </div>
 
+              <div className="admin-tax-summary">
+                <div className="admin-tax-stat">
+                  <span>Total Categories</span>
+                  <strong>{filteredCategories.length}</strong>
+                </div>
+                <div className="admin-tax-stat">
+                  <span>Active Categories</span>
+                  <strong>{filteredCategories.filter((c) => c.isActive).length}</strong>
+                </div>
+                <div className="admin-tax-stat">
+                  <span>Total Subcategories</span>
+                  <strong>{filteredCategories.reduce((sum, c) => sum + (c.subcategories?.length || 0), 0)}</strong>
+                </div>
+              </div>
+
               <div className="admin-category-grid">
                 {filteredCategories.map((cat) => (
                   <div key={cat.id} className="admin-cat-card">
-                    <div>
-                      <div className="admin-cat-icon-circle" style={{ fontSize: '1.5rem' }}>
-                        {cat.icon}
-                      </div>
-                      <div className="admin-cat-name">{cat.name}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#16A34A', fontWeight: 700, marginBottom: '0.5rem' }}>
-                        /{cat.slug}
-                      </div>
-                      <p className="admin-cat-desc">{cat.description}</p>
-                      <div style={{ fontSize: '0.75rem', color: cat.isActive ? '#16A34A' : '#DC2626', fontWeight: 700 }}>
-                        {cat.isActive ? 'Active' : 'Inactive'} · Sort {cat.sortOrder}
-                      </div>
-                      <div className="admin-subcategory-list">
-                        {cat.subcategories.map((sub: any) => (
-                          <div key={sub.id} className="admin-subcategory-row">
-                            <span className="admin-subcategory-name" title={sub.name}>{sub.name} <small>({sub._count?.products ?? 0})</small> {sub.isActive ? '' : <em>inactive</em>}</span>
-                            <span className="admin-subcategory-actions">
-                              <button className="admin-icon-btn" title="Edit subcategory" onClick={() => handleOpenEditSubcategory(cat, sub)}>
-                                <Edit3 size={12} />
-                              </button>
-                              <button className="admin-icon-btn danger" title="Deactivate subcategory" onClick={() => deleteSubcategory(sub.id)}>
-                                <Trash2 size={12} />
-                              </button>
-                            </span>
+                    <div className="admin-cat-content">
+                      <div className="admin-cat-top">
+                        <div className="admin-cat-title-wrap">
+                          <div className="admin-cat-icon-circle" style={{ fontSize: '1.25rem' }}>
+                            {cat.icon}
                           </div>
-                        ))}
+                          <div>
+                            <div className="admin-cat-name">{cat.name}</div>
+                            <span className="admin-cat-slug">/{cat.slug}</span>
+                          </div>
+                        </div>
+                        <div className="admin-cat-badges">
+                          <span className={`admin-cat-status-pill ${cat.isActive ? 'active' : 'inactive'}`}>
+                            {cat.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                          <span className="admin-cat-sort-pill">Sort {cat.sortOrder}</span>
+                        </div>
+                      </div>
+
+                      {cat.description && <p className="admin-cat-desc">{cat.description}</p>}
+
+                      <div className="admin-subcat-header">
+                        <span>Subcategories ({cat.subcategories.length})</span>
                         <button className="admin-add-subcategory-btn" onClick={() => handleOpenAddSubcategory(cat)}>
                           <Plus size={12} /> Add Subcategory
                         </button>
                       </div>
+
+                      {cat.subcategories.length > 0 ? (
+                        <div className="admin-subcategory-list">
+                          {cat.subcategories.map((sub: any) => (
+                            <div key={sub.id} className="admin-subcategory-row">
+                              <span className="admin-subcategory-name" title={sub.name}>
+                                {sub.name} <small>({sub._count?.products ?? 0})</small> {sub.isActive ? '' : <em>inactive</em>}
+                              </span>
+                              <span className="admin-subcategory-actions">
+                                <button className="admin-icon-btn" title="Edit subcategory" onClick={() => handleOpenEditSubcategory(cat, sub)}>
+                                  <Edit3 size={12} />
+                                </button>
+                                <button className="admin-icon-btn danger" title="Deactivate subcategory" onClick={() => deleteSubcategory(sub.id)}>
+                                  <Trash2 size={12} />
+                                </button>
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="admin-subcat-empty">No subcategories yet</div>
+                      )}
                     </div>
 
                     <div className="admin-cat-footer">
@@ -3863,7 +3992,9 @@ export const AdminPage: React.FC = () => {
                         <button className="admin-mini-btn" onClick={() => handleOpenEditCategory(cat)}>
                           <Edit3 size={12} /> Edit
                         </button>
-                        <button className="admin-mini-btn" onClick={() => updateCategory({ id: cat.id, data: { isActive: !cat.isActive } })}>{cat.isActive ? 'Deactivate' : 'Activate'}</button>
+                        <button className="admin-mini-btn" onClick={() => updateCategory({ id: cat.id, data: { isActive: !cat.isActive } })}>
+                          {cat.isActive ? 'Deactivate' : 'Activate'}
+                        </button>
                         <button
                           className="admin-mini-btn"
                           onClick={() => {
@@ -4758,7 +4889,7 @@ export const AdminPage: React.FC = () => {
           {activeNav === 'Crop Calendar Requests' && (
             <div className="admin-card">
               <div className="admin-card-header"><div><h2 className="admin-welcome-title" style={{ fontSize: '1.4rem' }}>Crop Calendar Requests</h2><p className="admin-welcome-sub">Location, crop, season, soil and irrigation details submitted by farmers.</p></div></div>
-              {cropCalendarRequests.length === 0 ? <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}><CalendarDays size={42} /><h3>No Crop Calendar Requests</h3><p>New submissions will appear here automatically.</p></div> : <div className="admin-table-wrap admin-crop-calendar-table-wrap"><table className="admin-data-table admin-crop-calendar-table"><thead><tr><th>Reference</th><th>Farmer Details</th><th>Location</th><th>Crop</th><th>Season</th><th>Farm Details</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{cropCalendarRequests.map(({ booking, details }) => <tr key={booking.id}><td><strong>{booking.bookingReference}</strong><div style={{ fontSize: '.72rem', color: '#64748B' }}>{details.locationType || '-'}</div></td><td><strong>{booking.name}</strong><div style={{ fontSize: '.75rem', color: '#64748B' }}>{booking.phone}</div><div style={{ fontSize: '.72rem', color: '#64748B' }}>{booking.email || '-'}</div></td><td><strong>{details.district || '-'}</strong><div style={{ fontSize: '.75rem', color: '#64748B' }}>{details.state || '-'}</div><div style={{ fontSize: '.72rem', color: '#64748B' }}>City: {details.city || '-'}<br />Post: {details.postOffice || '-'}</div></td><td><strong style={{ color: '#166534' }}>{details.crop || booking.cropType || '-'}</strong><div style={{ fontSize: '.75rem' }}>{details.variety || 'Variety not specified'}</div></td><td>{details.season || '-'}</td><td><div>Soil: {details.soilType || '-'}</div><div>Irrigation: {details.irrigationType || '-'}</div></td><td>{new Date(booking.createdAt).toLocaleDateString('en-IN')}</td><td><div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start' }}><span className={`admin-status-badge ${booking.status === 'COMPLETED' ? 'paid' : booking.status === 'CANCELLED' ? 'cancelled' : 'pending'}`}>{booking.status.replace('_', ' ')}</span><select aria-label={`Update Crop Calendar status for ${booking.bookingReference}`} value={booking.status} onChange={async (e) => { const nextStatus = e.target.value as ServiceBookingStatus; try { await mutateBookingStatus({ id: booking.id, status: nextStatus, adminNotes: booking.adminNotes ?? null }); showToast(`Updated ${booking.bookingReference} to ${nextStatus.replace('_', ' ')}`); } catch (err: any) { showToast(err?.message || 'Failed to update request status'); } }} className="admin-form-select" style={{ padding: '0.28rem 0.5rem', fontSize: '0.75rem', minWidth: '132px' }}><option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="IN_PROGRESS">In Progress</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled / Rejected</option></select></div></td><td><button className="admin-primary-btn" style={{ padding: '.4rem .7rem', fontSize: '.75rem' }} onClick={() => { setSelectedBookingForUpdate(booking); setAssignBookingId(booking.id); setStatusModalStatus(booking.status); setStatusModalNotes(booking.adminNotes || ''); setStatusModalExpert(''); setIsAssignModalOpen(true); }}>Update Status</button></td></tr>)}</tbody></table></div>}
+              {cropCalendarRequests.length === 0 ? <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}><CalendarDays size={42} /><h3>No Crop Calendar Requests</h3><p>New submissions will appear here automatically.</p></div> : <div className="admin-table-wrap admin-crop-calendar-table-wrap"><table className="admin-data-table admin-crop-calendar-table"><thead><tr><th>Reference</th><th>Farmer Details</th><th>Location</th><th>Crop</th><th>Season</th><th>Farm Details</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>{cropCalendarRequests.map(({ booking, details }) => <tr key={booking.id}><td><strong>{booking.bookingReference}</strong><div style={{ fontSize: '.72rem', color: '#64748B' }}>{details.locationType || '-'}</div></td><td><strong>{booking.name}</strong><div style={{ fontSize: '.75rem', color: '#64748B' }}>{booking.phone}</div><div style={{ fontSize: '.72rem', color: '#64748B' }}>{booking.email || '-'}</div></td><td><strong>{details.district || '-'}</strong><div style={{ fontSize: '.75rem', color: '#64748B' }}>{details.state || '-'}</div><div style={{ fontSize: '.72rem', color: '#64748B' }}>City: {details.city || '-'}<br />Post: {details.postOffice || '-'}</div></td><td><strong style={{ color: '#166534' }}>{details.crop || booking.cropType || '-'}</strong><div style={{ fontSize: '.75rem' }}>{details.variety || 'Variety not specified'}</div></td><td>{details.season || '-'}</td><td><div>Soil: {details.soilType || '-'}</div><div>Irrigation: {details.irrigationType || '-'}</div></td><td>{new Date(booking.createdAt).toLocaleDateString('en-IN')}</td><td><div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', alignItems: 'flex-start' }}><select aria-label={`Update Crop Calendar status for ${booking.bookingReference}`} value={booking.status} onChange={async (e) => { const nextStatus = e.target.value as ServiceBookingStatus; try { await mutateBookingStatus({ id: booking.id, status: nextStatus, adminNotes: booking.adminNotes ?? null }); showToast(`Updated ${booking.bookingReference} to ${nextStatus.replace('_', ' ')}`); } catch (err: any) { showToast(err?.message || 'Failed to update request status'); } }} className="admin-form-select" style={{ padding: '0.28rem 0.5rem', fontSize: '0.75rem', minWidth: '132px' }}><option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="IN_PROGRESS">In Progress</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled / Rejected</option></select></div></td><td><button className="admin-primary-btn" style={{ padding: '.4rem .7rem', fontSize: '.75rem' }} onClick={() => { setSelectedBookingForUpdate(booking); setAssignBookingId(booking.id); setStatusModalStatus(booking.status); setStatusModalNotes(booking.adminNotes || ''); setStatusModalExpert(''); setIsAssignModalOpen(true); }}>Update Status</button></td></tr>)}</tbody></table></div>}
             </div>
           )}
           {/* ================================================================
@@ -5345,6 +5476,15 @@ export const AdminPage: React.FC = () => {
           )}
 
           {/* ================================================================
+              VIEW 13C: PROMOTIONAL SHOWCASE (HOMEPAGE)
+              ================================================================ */}
+          {activeNav === 'Promotional Showcase' && (
+            <div className="admin-card">
+              <PromotionalShowcaseManager />
+            </div>
+          )}
+
+          {/* ================================================================
               VIEW 14: ANALYTICS & REPORTS
               ================================================================ */}
           {activeNav === 'Reports' && (
@@ -5417,7 +5557,7 @@ export const AdminPage: React.FC = () => {
               VIEW 15: USERS & ROLES
               ================================================================ */}
           {activeNav === 'Users & Roles' && (
-            <div className="admin-card">
+            <div className="admin-card admin-users-view">
               <div className="admin-card-header">
                 <div>
                   <h2 className="admin-welcome-title" style={{ fontSize: '1.4rem' }}>Team & Staff Access Roles</h2>
@@ -5516,7 +5656,7 @@ export const AdminPage: React.FC = () => {
                     })}
 
                     {staffMembers.length === 0 && (
-                      <tr>
+                      <tr className="admin-users-empty-row">
                         <td colSpan={6} style={{ textAlign: 'center', padding: '1.5rem', color: '#64748B', backgroundColor: '#F8FAFC' }}>
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
                             <Users size={24} color="#94A3B8" />
@@ -5696,11 +5836,34 @@ export const AdminPage: React.FC = () => {
                           <input
                             type="checkbox"
                             checked={storeSettings.maintenanceMode}
-                            onChange={(e) => {
-                              const nextSettings = { ...storeSettings, maintenanceMode: e.target.checked };
+                            onChange={async (e) => {
+                              const enabled = e.target.checked;
+                              const nextSettings = { ...storeSettings, maintenanceMode: enabled };
                               setStoreSettings(nextSettings);
                               localStorage.setItem('formerbench_store_settings', JSON.stringify(nextSettings));
                               window.dispatchEvent(new CustomEvent('store-settings:updated', { detail: nextSettings }));
+                              try {
+                                const fee = Number(nextSettings.standardShippingFee);
+                                const threshold = Number(nextSettings.freeShippingThreshold);
+                                await storeSettingsService.update({
+                                  standardShippingFee: Number.isFinite(fee) && fee >= 0 ? fee : 80,
+                                  freeShippingThreshold: Number.isFinite(threshold) && threshold >= 0 ? threshold : 5000,
+                                  shippingPolicyEffectiveDate: nextSettings.shippingPolicyEffectiveDate || null,
+                                  returnPolicyEffectiveDate: nextSettings.returnPolicyEffectiveDate || null,
+                                  maintenanceMode: enabled,
+                                  maintenanceMessage: nextSettings.maintenanceMessage,
+                                  storeName: nextSettings.storeName,
+                                  businessHours: nextSettings.businessHours,
+                                  supportEmail: nextSettings.supportEmail,
+                                });
+                                showToast(enabled ? 'Maintenance Mode enabled. Storefront restricted.' : 'Maintenance Mode disabled. Storefront is live.');
+                              } catch (err: any) {
+                                const reverted = { ...storeSettings, maintenanceMode: !enabled };
+                                setStoreSettings(reverted);
+                                localStorage.setItem('formerbench_store_settings', JSON.stringify(reverted));
+                                window.dispatchEvent(new CustomEvent('store-settings:updated', { detail: reverted }));
+                                showToast('Failed to update Maintenance Mode: ' + (err?.message || 'Server error'));
+                              }
                             }}
                           />
                           <span className="admin-switch-slider" />
@@ -6261,11 +6424,6 @@ export const AdminPage: React.FC = () => {
           {/* Footer Bar */}
           <footer className="admin-footer-bar">
             <div>© 2026 AgriEra Admin Panel</div>
-            <div className="admin-footer-status">
-              <span>System Status:</span>
-              <span className="admin-status-dot-pulse" />
-              <strong style={{ color: '#0F291B' }}>All services operational</strong>
-            </div>
             <div>Version 2.4.0</div>
           </footer>
         </div>

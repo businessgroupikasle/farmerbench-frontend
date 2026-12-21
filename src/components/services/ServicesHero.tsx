@@ -17,7 +17,7 @@ const ServicesFeatures = ({ mobile = false }: { mobile?: boolean }) => (
 
 export const ServicesHero: React.FC<ServicesHeroProps> = ({ onBookConsultation, onTalkToExpert }) => {
   const navigate = useNavigate();
-  const { data: banners = [] } = useHeroBanners('SERVICES');
+  const { data: banners = [], isLoading, isError } = useHeroBanners('SERVICES');
   const action = (link: string | null | undefined, fallback?: () => void) => link ? navigate(link) : fallback?.();
   const render = (banner?: any) => (
     <div className="services-hero-wrap">
@@ -34,6 +34,7 @@ export const ServicesHero: React.FC<ServicesHeroProps> = ({ onBookConsultation, 
     <ServicesFeatures mobile />
     </div>
   );
+  if (isLoading || (!isError && !banners.length)) return null;
   return banners.length ? <HeroCarousel banners={banners} renderSlide={(banner) => render(banner)} /> : render();
 };
 export default ServicesHero;

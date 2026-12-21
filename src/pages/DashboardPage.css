@@ -1437,6 +1437,13 @@
   border-color: var(--fb-green-800);
 }
 
+.fb-profile-security-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1200px) {
   .fb-metrics-grid {
@@ -1481,8 +1488,10 @@
   .fb-row-1-grid,
   .fb-row-2-grid,
   .fb-row-3-grid,
-  .fb-row-1-right-stack {
+  .fb-row-1-right-stack,
+  .fb-profile-security-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
     width: 100%;
     max-width: 100%;
     min-width: 0;

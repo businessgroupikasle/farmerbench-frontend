@@ -1,0 +1,242 @@
+.discover-agriera-section {
+  width: 100%;
+  padding: 2rem 0 0.75rem;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.discover-agriera-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.discover-agriera-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: nowrap;
+}
+
+.discover-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.discover-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #0f291b;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.discover-header-divider {
+  width: 1px;
+  height: 20px;
+  background: #d5dfd8;
+  flex-shrink: 0;
+}
+
+.discover-subtitle {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: #4a5b52;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.discover-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-shrink: 0;
+}
+
+.discover-nav-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.discover-nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #d7e1da;
+  background: #ffffff;
+  color: #14532d;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.discover-nav-btn:hover {
+  background: #f2f7f3;
+  border-color: #14532d;
+}
+
+.discover-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.discover-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: #c8d8cd;
+  cursor: pointer;
+  transition: width 180ms ease, background-color 180ms ease;
+}
+
+.discover-dot.active {
+  width: 16px;
+  background: #14532d;
+}
+
+.discover-explore-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #0f291b;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.discover-explore-link:hover {
+  color: #14532d;
+}
+
+/* Carousel Track */
+.discover-carousel-track {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 2px 1px 6px;
+}
+
+.discover-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.discover-card {
+  flex: 0 0 calc((100% - 42px) / 4);
+  border-radius: 16px;
+  overflow: hidden;
+  background: transparent;
+  border: 1px solid #e4ece6;
+  box-shadow: 0 4px 14px rgba(15, 41, 27, 0.06);
+  scroll-snap-align: start;
+  display: block;
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+.discover-card:hover {
+  box-shadow: 0 8px 20px rgba(15, 41, 27, 0.1);
+}
+
+.discover-card-static {
+  cursor: default;
+}
+
+.discover-card-picture {
+  display: block;
+  width: 100%;
+}
+
+.discover-card-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Tablet */
+@media (max-width: 1023px) {
+  .discover-card {
+    flex: 0 0 calc((100% - 28px) / 3);
+  }
+}
+
+@media (max-width: 767px) {
+  .discover-agriera-section {
+    padding: 1.5rem 0 0.5rem;
+  }
+
+  .discover-agriera-header {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .discover-header-left {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .discover-header-left .discover-header-divider {
+    display: none;
+  }
+
+  .discover-subtitle {
+    width: 100%;
+    font-size: 0.84rem;
+    white-space: normal;
+  }
+
+  .discover-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .discover-controls-divider {
+    display: none;
+  }
+
+  .discover-card {
+    flex: 0 0 calc((100% - 12px) / 2);
+  }
+}
+
+/* Mobile: 1 complete card + partial preview of next card */
+@media (max-width: 559px) {
+  .discover-carousel-track {
+    gap: 12px;
+  }
+
+  .discover-card {
+    flex: 0 0 82%;
+    border-radius: 14px;
+  }
+
+  .discover-carousel-track.is-single .discover-card {
+    flex: 0 0 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discover-carousel-track {
+    scroll-behavior: auto;
+  }
+}

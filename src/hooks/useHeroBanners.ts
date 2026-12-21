@@ -5,7 +5,10 @@ import { heroBannerService } from '../services/heroBanner.service';
 export const useHeroBanners = (page: HeroPage) => useQuery({
   queryKey: ['hero-banners', page],
   queryFn: async () => (await heroBannerService.list(page)).data || [],
-  staleTime: 300_000,
+  staleTime: 0,
+  gcTime: 0,
+  refetchOnMount: 'always',
+  refetchOnWindowFocus: 'always',
 });
 
 export const useAdminHeroBanners = (page?: HeroPage) => useQuery({

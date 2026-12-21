@@ -119,7 +119,41 @@
 .admin-nav-group {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.25rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+  color: var(--admin-sidebar-text-muted);
+  transition: color 150ms ease;
+}
+
+.admin-nav-group-toggle:hover {
+  color: #FFFFFF;
+}
+
+.admin-nav-group-chevron {
+  transition: transform 180ms ease;
+  opacity: 0.75;
+}
+
+.admin-nav-group-chevron.is-collapsed {
+  transform: rotate(-90deg);
+}
+
+.admin-nav-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
 }
 
 .admin-nav-group-title {
@@ -127,9 +161,9 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--admin-sidebar-text-muted);
-  padding: 0.35rem 0.75rem 0.25rem;
-  margin-bottom: 0.1rem;
+  color: inherit;
+  padding: 0;
+  margin: 0;
 }
 
 .admin-nav-item {
@@ -166,6 +200,25 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.admin-nav-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0.15rem 0 0.25rem 1.25rem;
+  padding-left: 0.65rem;
+  border-left: 1.5px solid rgba(167, 243, 208, 0.22);
+}
+
+.admin-nav-subitem {
+  padding: 0.48rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.admin-nav-subitem .admin-nav-item-left {
+  gap: 0.55rem;
 }
 
 .admin-nav-badge {
@@ -780,7 +833,7 @@
   gap: 1.5rem;
 }
 
-/* Welcome Strip */
+/* Welcome Strip & Agriculture-Themed Welcome Banner */
 .admin-welcome-strip {
   display: flex;
   align-items: center;
@@ -789,18 +842,76 @@
   flex-wrap: wrap;
 }
 
+.admin-welcome-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 146px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #E8F1EA 0%, #E1EDE3 100%);
+  border: 1px solid #D5E3D8;
+  padding: 1.15rem 1.5rem;
+}
+
+.admin-welcome-banner-content {
+  position: relative;
+  z-index: 2;
+  max-width: 56%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+}
+
+.admin-welcome-banner-media {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 450px;
+  max-width: 54%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.admin-welcome-banner-media::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    #E2EEE5 0%,
+    rgba(226, 238, 229, 0.85) 16%,
+    rgba(226, 238, 229, 0.25) 38%,
+    rgba(226, 238, 229, 0) 60%
+  );
+}
+
+.admin-welcome-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+  display: block;
+}
+
 .admin-welcome-title {
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   font-weight: 800;
   color: #0F291B;
   letter-spacing: -0.025em;
-  margin: 0 0 0.15rem 0;
+  margin: 0;
+  line-height: 1.2;
 }
 
 .admin-welcome-sub {
-  font-size: 0.875rem;
-  color: #64748B;
-  margin: 0;
+  font-size: 0.85rem;
+  color: #475569;
+  margin: 0 0 0.45rem 0;
 }
 
 .admin-welcome-controls {
@@ -846,7 +957,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. Top 5 KPI Metrics Cards
+   4. Top 6 KPI Metrics Cards
    -------------------------------------------------------------------------- */
 .admin-kpi-grid {
   display: grid;
@@ -856,6 +967,42 @@
 
 .admin-kpi-grid .admin-kpi-card {
   min-width: 0;
+}
+
+.admin-dashboard-kpi-grid .admin-kpi-card {
+  padding: 1rem 1rem;
+  border-radius: 12px;
+  border-color: #E2E8E5;
+  justify-content: center;
+}
+
+.admin-dashboard-kpi-grid .admin-kpi-top {
+  margin-bottom: 0;
+  align-items: center;
+  gap: 0.72rem;
+}
+
+.admin-dashboard-kpi-grid .admin-kpi-value {
+  font-size: 1.3rem;
+}
+
+.admin-kpi-card--featured {
+  background-color: #14532D !important;
+  border-color: #14532D !important;
+  color: #FFFFFF;
+}
+
+.admin-kpi-card--featured .admin-kpi-label {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.admin-kpi-card--featured .admin-kpi-value {
+  color: #FFFFFF;
+}
+
+.admin-kpi-icon-wrap.bg-rev-featured {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
 }
 
 @media (max-width: 1280px) {
@@ -1029,6 +1176,59 @@
 }
 
 /* Revenue Chart Card */
+.admin-chart-body {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.admin-chart-empty-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.admin-chart-empty-overlay {
+  position: absolute;
+  inset: 0 0 22px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.admin-chart-empty-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background-color: #EEF7F0;
+  color: #16A34A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-chart-empty-text {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #1E293B;
+}
+
+.admin-chart-x-labels {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.35rem 1.4rem 0 1.4rem;
+  font-size: 0.72rem;
+  color: #64748B;
+  font-weight: 500;
+}
+
 .admin-chart-legend-wrap {
   display: flex;
   align-items: center;
@@ -1147,6 +1347,111 @@
 .admin-donut-legend-val {
   font-weight: 700;
   color: #0F291B;
+}
+
+/* Needs Attention Card */
+.admin-needs-attention-card {
+  justify-content: flex-start;
+}
+
+.admin-attention-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.admin-attention-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #EEF2F0;
+  border-radius: 10px;
+  background-color: #FAFDFB;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.admin-attention-row:hover {
+  border-color: #D5E3D8;
+  background-color: #F4F9F5;
+}
+
+.admin-attention-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.admin-attention-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0F291B;
+  line-height: 1.25;
+}
+
+.admin-attention-row .admin-alert-action-link {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #15803D;
+  cursor: pointer;
+}
+
+.admin-attention-row .admin-alert-action-link:hover {
+  text-decoration: underline;
+}
+
+.admin-attention-count {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0F291B;
+  padding-left: 0.4rem;
+}
+
+/* Empty States for Recent Orders & Top Selling Products */
+.admin-orders-empty-cell {
+  padding: 2rem 1rem !important;
+  text-align: center;
+  border-bottom: none !important;
+}
+
+.admin-empty-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-align: center;
+}
+
+.admin-empty-state-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background-color: #F1F5F9;
+  color: #64748B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.15rem;
+}
+
+.admin-empty-state-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0F291B;
+}
+
+.admin-empty-state-sub {
+  font-size: 0.78rem;
+  color: #64748B;
 }
 
 /* Alert Column */
@@ -1522,47 +1827,187 @@
 }
 
 /* Category Cards Grid */
+.admin-taxonomy-view {
+  background: #F5F7F6;
+}
+
+.admin-tax-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.admin-tax-stat {
+  background: #FFFFFF;
+  border: 1px solid #E2E8E5;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.admin-tax-stat span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.admin-tax-stat strong {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0F291B;
+}
+
 .admin-category-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
-  gap: 1.25rem;
-  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
 }
 
 .admin-cat-card {
   background-color: #FFFFFF;
-  border: 1px solid #E5ECE5;
+  border: 1px solid #E2E8E5;
   border-radius: 12px;
-  padding: 1.25rem;
-  box-shadow: var(--admin-card-shadow);
+  padding: 1.1rem 1.15rem;
+  box-shadow: 0 1px 3px rgba(15, 41, 27, 0.04);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: transform 0.2s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   min-width: 0;
-  min-height: 390px;
   overflow: hidden;
 }
 
 .admin-cat-content { min-width: 0; }
 
-.admin-subcategory-list {
+.admin-cat-top {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.admin-cat-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.admin-cat-top .admin-cat-icon-circle {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #F0F7F2;
+  border: 1px solid #DDE8E0;
+  display: grid;
+  place-items: center;
+}
+
+.admin-cat-top .admin-cat-name {
+  margin-bottom: 0.1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0F291B;
+}
+
+.admin-cat-slug {
+  display: inline-block;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #14532D;
+}
+
+.admin-cat-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.admin-cat-status-pill {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.admin-cat-status-pill.active {
+  background: #DCFCE7;
+  color: #14532D;
+}
+
+.admin-cat-status-pill.inactive {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.admin-cat-sort-pill {
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid #E2E8E5;
+  background: #F8FAF9;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.admin-cat-top + .admin-cat-desc {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: #52645A;
+  line-height: 1.45;
+}
+
+.admin-subcat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.admin-subcat-header > span {
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748B;
+}
+
+.admin-subcategory-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.4rem;
-  margin-top: 0.8rem;
+}
+
+.admin-subcat-empty {
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed #DCE5DF;
+  border-radius: 8px;
+  background: #F8FAF9;
+  color: #64748B;
+  font-size: 0.76rem;
+  text-align: center;
 }
 
 .admin-subcategory-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
-  min-height: 30px;
+  gap: 0.5rem;
+  min-height: 32px;
   padding: 0.25rem 0.35rem 0.25rem 0.55rem;
-  border: 1px solid #E8EEE9;
+  border: 1px solid #E2E8E5;
   border-radius: 7px;
-  background: #F8FBF9;
+  background: #F8FAF9;
 }
 
 .admin-subcategory-name {
@@ -1570,7 +2015,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #334155;
+  color: #1E293B;
   font-size: 0.76rem;
   font-weight: 600;
 }
@@ -1587,8 +2032,8 @@
 .admin-icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 25px;
-  height: 25px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 1px solid #CBD5E1;
   border-radius: 6px;
@@ -1597,18 +2042,20 @@
   cursor: pointer;
 }
 
-.admin-icon-btn:hover { border-color: #0F4726; color: #0F4726; }
+.admin-icon-btn:hover { border-color: #14532D; color: #14532D; }
 .admin-icon-btn.danger { border-color: #FECACA; color: #DC2626; }
 .admin-icon-btn.danger:hover { background: #FEF2F2; }
 
 .admin-add-subcategory-btn {
-  width: 100%;
-  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.28rem 0.6rem;
   border: 1px dashed #9FB7A6;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #FFFFFF;
-  color: #0F4726;
-  font-size: 0.74rem;
+  color: #14532D;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1620,15 +2067,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-top: 1rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid #E8EEE9;
+  margin-top: 0.9rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #EEF2EF;
 }
 
 .admin-cat-product-count {
   flex: 0 0 auto;
-  color: #334155;
-  font-size: 0.78rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+  background: #F4F8F5;
+  color: #14532D;
+  font-size: 0.74rem;
   font-weight: 700;
 }
 
@@ -1640,16 +2090,21 @@
   min-width: 0;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 960px) {
   .admin-category-grid { grid-template-columns: 1fr; }
-  .admin-cat-card { min-height: 0; padding: 1rem; }
+}
+
+@media (max-width: 767px) {
+  .admin-tax-summary { grid-template-columns: 1fr; }
+  .admin-subcategory-list { grid-template-columns: 1fr; }
+  .admin-cat-card { padding: 1rem; }
   .admin-cat-footer { align-items: flex-start; flex-direction: column; }
   .admin-cat-footer-actions { justify-content: flex-start; }
 }
 
 .admin-cat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 12px rgba(15, 41, 27, 0.06);
 }
 
 .admin-cat-icon-circle {
@@ -3929,7 +4384,22 @@
   gap: .5rem;
 }
 .bm-card-stats { display: inline-flex; align-items: center; gap: .35rem; color: #64748B; font-size: .74rem; font-weight: 600; }
-.bm-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.bm-card-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: .3rem;
+  width: 100%;
+}
+.bm-card-actions .sc-secondary-btn {
+  padding: .34rem .55rem;
+  font-size: .74rem;
+  white-space: nowrap;
+}
+.bm-card-actions > :last-child {
+  margin-left: auto;
+  flex-shrink: 0;
+}
 .bm-list-thumb {
   width: 120px;
   height: 52px;
@@ -4416,16 +4886,17 @@
 
 .contact-inquiries-table .admin-review-table-head,
 .contact-inquiries-table .admin-review-card-item {
-  min-width: 1180px;
+  min-width: 0;
+  width: 100%;
   grid-template-columns:
-    minmax(160px, 1.05fr)
-    minmax(220px, 1.35fr)
-    minmax(145px, .85fr)
-    minmax(200px, 1.2fr)
-    minmax(260px, 1.65fr)
-    90px
-    100px;
-  gap: 1rem;
+    minmax(110px, 1fr)
+    minmax(150px, 1.25fr)
+    minmax(105px, .85fr)
+    minmax(110px, 1fr)
+    minmax(150px, 1.45fr)
+    76px
+    132px;
+  gap: .75rem;
 }
 
 .contact-inquiries-table .admin-review-card-item {
@@ -4434,6 +4905,7 @@
 
 .contact-inquiries-table .admin-review-card-item > * {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .contact-inquiries-table .admin-review-text-quote {
@@ -4650,6 +5122,20 @@
     gap: 0.7rem;
   }
 
+  .admin-welcome-banner {
+    min-height: 118px;
+    padding: 0.95rem 1rem;
+  }
+
+  .admin-welcome-banner-content {
+    max-width: 100%;
+  }
+
+  .admin-welcome-banner-media {
+    width: 46%;
+    opacity: 0.32;
+  }
+
   .admin-welcome-title {
     font-size: 1.32rem;
     line-height: 1.18;
@@ -4689,6 +5175,11 @@
     min-height: 112px;
     padding: 0.72rem;
     border-radius: 10px;
+  }
+
+  .admin-dashboard-kpi-grid .admin-kpi-card {
+    min-height: 0;
+    padding: 0.78rem 0.8rem;
   }
 
   .admin-kpi-top {
@@ -4801,17 +5292,19 @@
   }
 
   .admin-quick-actions-btns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 0.2rem;
+    gap: 0.5rem;
   }
 
   .admin-quick-btn {
-    flex: 0 0 auto;
+    width: 100%;
+    justify-content: center;
     min-height: 36px;
-    padding: 0.4rem 0.65rem;
+    padding: 0.42rem 0.6rem;
     font-size: 0.72rem;
+    white-space: nowrap;
   }
 
   .admin-footer-bar {
@@ -6516,6 +7009,408 @@
   .admin-products-view .admin-product-header-actions{grid-template-columns:1fr}
 }
 
+/* ==========================================================================
+   Mobile Responsiveness Fixes (AG-004 to AG-011)
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* Ensure cards & table wrappers never clip or expand past viewport */
+  .admin-card {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-table-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* AG-010: Settings Navigation Tabs - wrap cleanly onto multiple rows */
+  .admin-settings-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 0.45rem;
+    padding-bottom: 0.65rem;
+  }
+
+  .admin-settings-tab-btn {
+    flex: 1 1 calc(50% - 0.45rem);
+    min-width: 0;
+    justify-content: center;
+    padding: 0.55rem 0.65rem;
+    font-size: 0.74rem;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 640px) {
+  /* AG-004: Admin Products - 1-column cards on mobile with compact SKU & aligned actions */
+  .admin-products-view > .admin-table-wrap {
+    overflow: visible;
+  }
+
+  .admin-products-view .admin-data-table tbody {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.75rem !important;
+  }
+
+  .admin-products-view .admin-data-table tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem 0.75rem !important;
+    padding: 0.85rem !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+  }
+
+  .admin-products-view .admin-data-table td:nth-child(1) {
+    grid-column: 1 / -1 !important;
+    padding-bottom: 0.55rem !important;
+    border-bottom: 1px solid #F1F5F9 !important;
+  }
+
+  .admin-products-view .admin-data-table td:nth-child(3) {
+    grid-column: 1 / -1 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .admin-products-view .admin-data-table td:nth-child(10) {
+    grid-column: 1 / -1 !important;
+    padding-top: 0.45rem !important;
+    border-top: 1px solid #F1F5F9 !important;
+  }
+
+  .admin-products-view .admin-action-btn-group {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 0.45rem !important;
+    width: 100%;
+  }
+
+  .admin-products-view .admin-mini-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    white-space: nowrap !important;
+    min-height: 34px !important;
+    padding: 0.35rem 0.55rem !important;
+    font-size: 0.72rem !important;
+  }
+
+  .admin-products-view .admin-mini-btn.btn-danger {
+    flex: 0 0 auto;
+    padding: 0.35rem 0.6rem !important;
+  }
+
+  /* AG-005: Customers Table - Responsive card layout & full filter wrap */
+  .admin-customers-view .admin-filter-tabs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.35rem !important;
+  }
+
+  .admin-customers-view .admin-filter-tab-btn {
+    flex: 1 1 auto;
+    padding: 0.38rem 0.55rem !important;
+    font-size: 0.68rem !important;
+  }
+
+  .admin-customers-view > .admin-table-wrap {
+    overflow: visible;
+  }
+
+  .admin-customers-view .admin-data-table,
+  .admin-customers-view .admin-data-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-customers-view .admin-data-table thead {
+    display: none;
+  }
+
+  .admin-customers-view .admin-data-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.75rem;
+    margin-bottom: 0.7rem;
+    padding: 0.8rem;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    background: #FFFFFF;
+  }
+
+  .admin-customers-view .admin-data-table td {
+    display: block;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 0.74rem !important;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-customers-view .admin-data-table td::before {
+    display: block;
+    margin-bottom: 0.15rem;
+    color: #94A3B8;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .admin-customers-view .admin-data-table td:nth-child(1),
+  .admin-customers-view .admin-data-table td:nth-child(2),
+  .admin-customers-view .admin-data-table td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .admin-customers-view .admin-data-table td:nth-child(1) {
+    padding-bottom: 0.45rem !important;
+    border-bottom: 1px solid #F1F5F9 !important;
+  }
+
+  .admin-customers-view .admin-data-table td:nth-child(1)::before { content: 'Farmer Profile'; }
+  .admin-customers-view .admin-data-table td:nth-child(2)::before { content: 'Contact Details'; }
+  .admin-customers-view .admin-data-table td:nth-child(3)::before { content: 'Crop & Region'; }
+  .admin-customers-view .admin-data-table td:nth-child(4)::before { content: 'Orders & Spend'; }
+  .admin-customers-view .admin-data-table td:nth-child(5)::before { content: 'Status'; }
+  .admin-customers-view .admin-data-table td:nth-child(6)::before { content: 'Actions'; }
+
+  /* AG-007: Crop Calendar Requests Table - Responsive card layout */
+  .admin-crop-calendar-table-wrap {
+    overflow: visible !important;
+  }
+
+  .admin-crop-calendar-table,
+  .admin-crop-calendar-table tbody {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .admin-crop-calendar-table thead {
+    display: none !important;
+  }
+
+  .admin-crop-calendar-table tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem 0.75rem !important;
+    margin-bottom: 0.75rem;
+    padding: 0.85rem;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    background: #FFFFFF;
+  }
+
+  .admin-crop-calendar-table td {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 0.74rem !important;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-crop-calendar-table td::before {
+    display: block;
+    margin-bottom: 0.15rem;
+    color: #94A3B8;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .admin-crop-calendar-table td:nth-child(2),
+  .admin-crop-calendar-table td:nth-child(3),
+  .admin-crop-calendar-table td:nth-child(6),
+  .admin-crop-calendar-table td:nth-child(8),
+  .admin-crop-calendar-table td:nth-child(9) {
+    grid-column: 1 / -1;
+  }
+
+  .admin-crop-calendar-table td:nth-child(1)::before { content: 'Reference'; }
+  .admin-crop-calendar-table td:nth-child(2)::before { content: 'Farmer Details'; }
+  .admin-crop-calendar-table td:nth-child(3)::before { content: 'Location'; }
+  .admin-crop-calendar-table td:nth-child(4)::before { content: 'Crop'; }
+  .admin-crop-calendar-table td:nth-child(5)::before { content: 'Season'; }
+  .admin-crop-calendar-table td:nth-child(6)::before { content: 'Soil & Irrigation'; }
+  .admin-crop-calendar-table td:nth-child(7)::before { content: 'Submitted'; }
+  .admin-crop-calendar-table td:nth-child(8)::before { content: 'Status'; }
+  .admin-crop-calendar-table td:nth-child(9)::before { content: 'Action'; }
+
+  /* AG-008: Website Contact Submissions - Responsive card layout */
+  .admin-contacts-view .contact-inquiries-table {
+    overflow: visible !important;
+  }
+
+  .admin-contacts-view .contact-inquiries-table .admin-review-table-head {
+    display: none !important;
+  }
+
+  .admin-contacts-view .contact-inquiries-table .admin-review-card-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.55rem !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-bottom: 0.7rem !important;
+    padding: 0.85rem !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+  }
+
+  .admin-contacts-view .contact-inquiries-table .admin-review-card-item > div {
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 0.76rem !important;
+    overflow-wrap: anywhere;
+  }
+
+  /* AG-009: Users & Roles - Responsive card layout & full centered empty state */
+  .admin-users-view > .admin-table-wrap {
+    overflow: visible;
+  }
+
+  .admin-users-view .admin-data-table,
+  .admin-users-view .admin-data-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-users-view .admin-data-table thead {
+    display: none;
+  }
+
+  .admin-users-view .admin-data-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.75rem;
+    margin-bottom: 0.7rem;
+    padding: 0.85rem;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    background: #FFFFFF;
+  }
+
+  .admin-users-view .admin-data-table tr.admin-users-empty-row {
+    display: block;
+    padding: 0;
+    border: 1px dashed #CBD5E1;
+    background: #F8FAFC;
+  }
+
+  .admin-users-view .admin-data-table tr.admin-users-empty-row td {
+    display: block;
+    width: 100%;
+    padding: 1.25rem 1rem !important;
+    text-align: center !important;
+    white-space: normal;
+  }
+
+  .admin-users-view .admin-data-table td {
+    display: block;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 0.74rem !important;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td::before {
+    display: block;
+    margin-bottom: 0.15rem;
+    color: #94A3B8;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td:nth-child(1),
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td:nth-child(2),
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td:nth-child(1)::before { content: 'User Name'; }
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td:nth-child(2)::before { content: 'Email'; }
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td:nth-child(3)::before { content: 'Role'; }
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td:nth-child(4)::before { content: 'Permissions'; }
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td:nth-child(5)::before { content: 'Last Login'; }
+  .admin-users-view .admin-data-table tr:not(.admin-users-empty-row) td:nth-child(6)::before { content: 'Role Action'; }
+
+  /* AG-011: Product Reviews Moderation - Responsive card layout */
+  .admin-product-reviews-view .admin-review-list {
+    overflow: visible !important;
+    border: 0 !important;
+  }
+
+  .admin-product-reviews-view .admin-review-table-head {
+    display: none !important;
+  }
+
+  .admin-product-reviews-view .admin-review-card-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.6rem !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-bottom: 0.75rem !important;
+    padding: 0.85rem !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+  }
+
+  .admin-product-reviews-view .admin-review-mobile-label {
+    display: block !important;
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: #94A3B8;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.18rem;
+  }
+
+  .admin-product-reviews-view .admin-reviewer-name,
+  .admin-product-reviews-view .admin-review-prod-col > span,
+  .admin-product-reviews-view .admin-review-text-quote {
+    font-size: 0.76rem !important;
+    line-height: 1.45 !important;
+  }
+
+  .admin-product-reviews-view .admin-review-actions {
+    align-self: stretch !important;
+    justify-content: flex-start !important;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid #F1F5F9;
+  }
+
+  .admin-product-reviews-view .admin-btn-reject {
+    min-height: 32px !important;
+    padding: 0.35rem 0.65rem !important;
+    font-size: 0.72rem !important;
+  }
+}
+
 /* Crop Calendar Requests */
 .admin-crop-calendar-requests-view {
   overflow: hidden;
@@ -6589,4 +7484,55 @@
   .admin-crop-calendar-table { min-width: 1080px; }
   .admin-crop-calendar-table th,
   .admin-crop-calendar-table td { padding: 0.75rem 0.65rem; }
+}
+
+/* Promotional Showcase Manager */
+.ps-order-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.ps-upload-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  align-items: flex-start;
+}
+
+.ps-upload-preview img {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid #E2E8E5;
+  background: #F8FAF9;
+  padding: 4px;
+}
+
+.ps-upload-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ps-preview-square {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #E2E8E5;
+  background: #F8FAF9;
+}
+
+.ps-preview-square img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.sc-status-badge.scheduled {
+  background: #FEF3C7;
+  color: #92400E;
 }

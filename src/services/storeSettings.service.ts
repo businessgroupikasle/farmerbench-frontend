@@ -6,6 +6,11 @@ export interface StoreShippingSettings {
   freeShippingThreshold: number;
   shippingPolicyEffectiveDate?: string | null;
   returnPolicyEffectiveDate?: string | null;
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string;
+  storeName?: string;
+  businessHours?: string;
+  supportEmail?: string;
 }
 
 export const storeSettingsService = {

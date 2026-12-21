@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Headphones, PackageCheck, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import heroBg from '../../assets/agriera_home_banner_1.png';
@@ -11,7 +11,12 @@ const TrustItems = ({ mobile = false }: { mobile?: boolean }) => mobile
   : <div className="agriflow-hero-trust" aria-label="AgriEra benefits"><div><PackageCheck size={22} /><span>100% Original<br />Products</span></div><div><Headphones size={22} /><span>Expert<br />Support</span></div><div><Truck size={22} /><span>Fast &amp; Safe<br />Delivery</span></div></div>;
 
 export const HomeHero: React.FC<{ onReady?: () => void }> = ({ onReady }) => {
-  const { data: banners = [] } = useHeroBanners('HOME');
+  const { data: banners = [], isLoading, isError } = useHeroBanners('HOME');
+  useEffect(() => {
+    if (!isLoading && !isError && banners.length === 0) {
+      onReady?.();
+    }
+  }, [isLoading, isError, banners.length, onReady]);
   const render = (banner?: any, index = 0) => {
     const desktopImage = banner ? getUploadUrl(banner.desktopImage, heroBg) : heroBg;
     const mobileImage = banner?.mobileImage ? getUploadUrl(banner.mobileImage, heroBg) : desktopImage;
@@ -28,6 +33,7 @@ export const HomeHero: React.FC<{ onReady?: () => void }> = ({ onReady }) => {
             fetchPriority={isPrimary ? 'high' : 'low'}
             decoding="async"
             onLoad={isPrimary ? onReady : undefined}
+            onError={isPrimary ? onReady : undefined}
           />
         </picture>
         <span
@@ -51,6 +57,7 @@ export const HomeHero: React.FC<{ onReady?: () => void }> = ({ onReady }) => {
       </section>
     );
   };
+  if (isLoading || (!isError && !banners.length)) return null;
   return <div className="home-hero-wrap">{banners.length ? <HeroCarousel banners={banners} renderSlide={(banner, index) => render(banner, index)} /> : render()}</div>;
 };
 export default HomeHero;

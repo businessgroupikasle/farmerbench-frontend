@@ -28,12 +28,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const isDiscounted = rawPrice > 0 && rawDiscountPrice > 0 && rawPrice !== rawDiscountPrice;
   const originalPrice = isDiscounted ? Math.max(rawPrice, rawDiscountPrice) : rawPrice;
   const currentPrice = isDiscounted ? Math.min(rawPrice, rawDiscountPrice) : rawPrice;
-  const discountPercent = isDiscounted
-    ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
-    : 0;
   const savingsAmount = isDiscounted ? Math.max(0, originalPrice - currentPrice) : 0;
 
-  const isLowStock = product.stock > 0 && product.stock <= 5;
   const isOutOfStock = product.stock === 0;
   const isWishlisted = isInWishlist(product.id);
   const isCompared = isInCompare(product.id);
@@ -43,11 +39,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const hasReviews = displayReviews > 0 && displayRating > 0;
 
   // Badge derivation based on real product properties
-  const isOrganic = Boolean(
-    product.attributes?.isOrganic ||
-    product.category?.name?.toLowerCase().includes('organic') ||
-    product.category?.name?.toLowerCase().includes('bio')
-  );
   const isBestSeller = Boolean(product.rating >= 4.7 && product.numReviews >= 3);
 
   const packSize = product.attributes?.packSize || product.attributes?.unit || product.attributes?.weight || null;
@@ -133,20 +124,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* Top Badges Stack (Left) */}
         <div className="fb-card-badges">
           {isOutOfStock && <span className="fb-badge fb-badge-danger">Out of Stock</span>}
-          {!isOutOfStock && isDiscounted && (
-            <span className="fb-badge fb-badge-discount">-{discountPercent}% OFF</span>
-          )}
           {!isOutOfStock && isBestSeller && (
             <span className="fb-badge fb-badge-bestseller">Best Seller</span>
-          )}
-          {!isOutOfStock && product.attributes?.recommended === true && (
-            <span className="fb-badge fb-badge-featured">Recommended</span>
-          )}
-          {!isOutOfStock && isOrganic && (
-            <span className="fb-badge fb-badge-organic">Organic</span>
-          )}
-          {!isOutOfStock && isLowStock && (
-            <span className="fb-badge fb-badge-warning">Only {product.stock} left</span>
           )}
         </div>
 

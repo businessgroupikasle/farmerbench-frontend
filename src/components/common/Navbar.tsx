@@ -58,7 +58,7 @@ export const Navbar: React.FC = () => {
   const isAbout = location.pathname === '/about';
   const isServices = location.pathname === '/services';
   const isCropServices = location.pathname.includes('crop') || location.hash.includes('crop');
-  const isProducts = location.pathname === '/products' || location.pathname === '/catalog' || location.pathname.startsWith('/product');
+  const isProducts = location.pathname === '/products' || location.pathname === '/categories' || location.pathname === '/catalog' || location.pathname.startsWith('/product');
   const isContact = location.pathname === '/contact';
 
   return (
@@ -359,27 +359,35 @@ export const Navbar: React.FC = () => {
 {!location.pathname.startsWith('/product/') && (
       <nav className="agriflow-mobile-bottom-nav" aria-label="Mobile primary navigation">
         <Link to="/" className={`agriflow-mobile-bottom-link ${isHome ? 'is-active' : ''}`} aria-current={isHome ? 'page' : undefined}>
-          <House size={23} strokeWidth={isHome ? 2.7 : 2.1} />
+          <House size={21} strokeWidth={isHome ? 2.6 : 2} />
           <span>Home</span>
         </Link>
-        <Link to="/products" className={`agriflow-mobile-bottom-link ${isProducts ? 'is-active' : ''}`} aria-current={isProducts ? 'page' : undefined}>
-          <LayoutGrid size={22} strokeWidth={isProducts ? 2.7 : 2.1} />
+        <Link to="/categories" className={`agriflow-mobile-bottom-link ${isProducts ? 'is-active' : ''}`} aria-current={isProducts ? 'page' : undefined}>
+          <LayoutGrid size={20} strokeWidth={isProducts ? 2.6 : 2} />
           <span>Categories</span>
         </Link>
         <Link
-          to={isAuthenticated ? '/dashboard' : '/login'}
-          className={`agriflow-mobile-bottom-link ${location.pathname === '/dashboard' || location.pathname === '/login' ? 'is-active' : ''}`}
-          aria-current={location.pathname === '/dashboard' || location.pathname === '/login' ? 'page' : undefined}
+          to={isAuthenticated ? '/dashboard?tab=orders' : '/login'}
+          className={`agriflow-mobile-bottom-link ${location.pathname === '/dashboard' && location.search.includes('tab=orders') ? 'is-active' : ''}`}
+          aria-current={location.pathname === '/dashboard' && location.search.includes('tab=orders') ? 'page' : undefined}
         >
-          <UserIcon size={23} strokeWidth={location.pathname === '/dashboard' || location.pathname === '/login' ? 2.7 : 2.1} />
-          <span>{isAuthenticated ? 'Profile' : 'Login'}</span>
+          <PackageCheck size={21} strokeWidth={location.pathname === '/dashboard' && location.search.includes('tab=orders') ? 2.6 : 2} />
+          <span>My Orders</span>
         </Link>
         <Link to="/cart" className={`agriflow-mobile-bottom-link ${location.pathname === '/cart' ? 'is-active' : ''}`} aria-current={location.pathname === '/cart' ? 'page' : undefined}>
           <span className="agriflow-mobile-bottom-icon">
-            <ShoppingCart size={23} strokeWidth={location.pathname === '/cart' ? 2.7 : 2.1} />
+            <ShoppingCart size={21} strokeWidth={location.pathname === '/cart' ? 2.6 : 2} />
             {totalItems > 0 && <span className="agriflow-mobile-bottom-badge">{totalItems > 99 ? '99+' : totalItems}</span>}
           </span>
           <span>Cart</span>
+        </Link>
+        <Link
+          to={isAuthenticated ? '/dashboard' : '/login'}
+          className={`agriflow-mobile-bottom-link ${(location.pathname === '/dashboard' && !location.search.includes('tab=orders')) || location.pathname === '/login' ? 'is-active' : ''}`}
+          aria-current={(location.pathname === '/dashboard' && !location.search.includes('tab=orders')) || location.pathname === '/login' ? 'page' : undefined}
+        >
+          <UserIcon size={21} strokeWidth={(location.pathname === '/dashboard' && !location.search.includes('tab=orders')) || location.pathname === '/login' ? 2.6 : 2} />
+          <span>Account</span>
         </Link>
       </nav>
       )}
