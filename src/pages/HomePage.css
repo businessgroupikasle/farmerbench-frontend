@@ -811,20 +811,20 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
-  padding: 4rem 1.5rem 3.35rem;
+  justify-content: flex-start;
+  padding: 2.15rem 1.5rem 4.25rem;
 }
 
 .agriflow-hero-title {
   display: flex;
   flex-direction: column;
-  font-size: clamp(2.9rem, 5vw, 4.2rem);
+  font-size: clamp(2.3rem, 3.8vw, 3.2rem);
   font-weight: 700;
   font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-  letter-spacing: -0.03em;
-  line-height: 1.02;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
   color: #111713;
-  margin: 0 0 1.15rem;
+  margin: 0 0 1rem;
 }
 
 .agriflow-hero-title span:last-child {
@@ -924,7 +924,7 @@
     padding-top: 3.25rem;
   }
   .agriflow-hero-title {
-    font-size: clamp(2.5rem, 6vw, 3.5rem);
+    font-size: clamp(2.05rem, 4.8vw, 2.75rem);
   }
   .agriflow-hero-description {
     max-width: 350px;
