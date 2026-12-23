@@ -717,10 +717,13 @@
 .fb-card-image-link {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .fb-card-image {
@@ -890,7 +893,13 @@
 }
 
 .fb-card-title a {
+  display: block;
+  width: 100%;
+  position: relative;
+  z-index: 2;
   color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
   transition: color 0.15s ease;
 }
 

@@ -66,7 +66,7 @@ export const CropDoctorRequestsPanel: React.FC<CropDoctorRequestsPanelProps> = (
             const hasReply = Boolean(booking.adminNotes?.trim());
             return (
               <article key={booking.id} style={{ border: '1px solid var(--fb-card-border)', borderRadius: 12, padding: '1rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <div>
                     <strong style={{ color: '#0F4726' }}>{booking.bookingReference}</strong>
                     <div style={{ fontWeight: 800, marginTop: '0.25rem' }}>

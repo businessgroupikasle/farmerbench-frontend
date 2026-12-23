@@ -2054,6 +2054,7 @@ export const AdminPage: React.FC = () => {
   });
 
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
+  const [previewProduct, setPreviewProduct] = useState<any | null>(null);
   const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
   const [staffForm, setStaffForm] = useState({
     name: '',
@@ -2070,6 +2071,18 @@ export const AdminPage: React.FC = () => {
     } catch (err) {
       console.error('Failed to save staff members', err);
     }
+  };
+
+  const handleOpenAddStaffModal = () => {
+    setEditingStaffId(null);
+    setStaffForm({
+      name: '',
+      email: '',
+      role: 'Store Manager',
+      roleTag: 'MANAGER',
+      permissions: 'Products, Inventory, Orders & Storefront Settings',
+    });
+    setIsStaffModalOpen(true);
   };
 
   const handleOpenEditStaffModal = (member: StaffMember) => {
@@ -2095,7 +2108,22 @@ export const AdminPage: React.FC = () => {
       return;
     }
 
-    if (!editingStaffId) return;
+    if (!editingStaffId) {
+      const newMember: StaffMember = {
+        id: `staff-${Date.now()}`,
+        name: staffForm.name.trim(),
+        email: staffForm.email.trim(),
+        role: staffForm.role,
+        roleTag: staffForm.roleTag,
+        permissions: staffForm.permissions.trim() || 'Standard Access',
+        lastLogin: 'Invited (Pending)',
+        avatarUrl: '',
+      };
+      saveStaffMembers([...staffMembers, newMember]);
+      showToast(`Staff member "${staffForm.name}" added successfully.`);
+      setIsStaffModalOpen(false);
+      return;
+    }
 
     const updated = staffMembers.map((m) =>
       m.id === editingStaffId
@@ -3877,7 +3905,14 @@ export const AdminPage: React.FC = () => {
                         </td>
                         <td style={{ textAlign: 'center' }}>
                           <div className="admin-action-btn-group" style={{ justifyContent: 'center' }}>
-                            <Link className="admin-mini-btn" to={`/product/${prod.slug}`} target="_blank" title="Open customer product details page"><Eye size={13} /> View</Link>
+                            <button
+                              type="button"
+                              className="admin-mini-btn"
+                              onClick={() => setPreviewProduct(prod)}
+                              title="Preview product details"
+                            >
+                              <Eye size={13} /> View
+                            </button>
                             <button
                               className="admin-mini-btn"
                               onClick={() => openEditProductCMS(prod)}
@@ -4530,15 +4565,27 @@ export const AdminPage: React.FC = () => {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: '1', maxWidth: '400px', justifyContent: 'flex-end' }}>
-                  <div className="admin-search-wrap" style={{ flex: '1', margin: 0, minWidth: '220px' }}>
+                  <div className="admin-search-wrap" style={{ flex: '1', margin: 0, minWidth: '0', position: 'relative' }}>
                     <Search size={16} className="admin-search-icon" />
                     <input
                       type="text"
-                      placeholder="Search ref, farmer, phone, service..."
+                      placeholder="Search ref, farmer, phone..."
                       value={bookingSearchQuery}
                       onChange={(e) => setBookingSearchQuery(e.target.value)}
                       className="admin-search-input"
+                      style={{ paddingRight: bookingSearchQuery ? '2rem' : undefined }}
                     />
+                    {bookingSearchQuery && (
+                      <button
+                        type="button"
+                        className="admin-search-clear-btn"
+                        onClick={() => setBookingSearchQuery('')}
+                        aria-label="Clear search"
+                        title="Clear search"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
                   </div>
                   <button
                     onClick={() => { refetchBookings(); refetchBookingStats(); }}
@@ -5220,7 +5267,7 @@ export const AdminPage: React.FC = () => {
               VIEW 13: BLOG & AGRICULTURAL INSIGHTS (CMS)
               ================================================================ */}
           {activeNav === 'Blog' && (
-            <div className="admin-card">
+            <div className="admin-card admin-blog-view">
               <div className="admin-card-header">
                 <div>
                   <h2 className="admin-welcome-title" style={{ fontSize: '1.4rem' }}>Farm Blog & Articles CMS</h2>
@@ -5563,6 +5610,13 @@ export const AdminPage: React.FC = () => {
                   <h2 className="admin-welcome-title" style={{ fontSize: '1.4rem' }}>Team & Staff Access Roles</h2>
                   <p className="admin-welcome-sub">Manage platform administrators, store managers, and agronomist privileges.</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleOpenAddStaffModal}
+                  className="admin-primary-btn admin-add-user-btn"
+                >
+                  <Plus size={15} /> Add User
+                </button>
               </div>
 
               <div className="admin-table-wrap">
@@ -7953,7 +8007,7 @@ export const AdminPage: React.FC = () => {
       {/* Modal: Assign Expert & Update Status (Live Database Mutation) */}
       {isAssignModalOpen && (
         <div className="admin-modal-overlay" onClick={() => setIsAssignModalOpen(false)}>
-          <div className="admin-modal-card" style={{ maxWidth: '560px', width: '95%' }} onClick={(e) => e.stopPropagation()}>
+          <div className="admin-modal-card admin-assign-modal-card" style={{ maxWidth: '560px', width: '95%' }} onClick={(e) => e.stopPropagation()}>
             <div className="admin-modal-header">
               <div>
                 <h3 className="admin-modal-title">Update Booking & Assign Agronomist</h3>
@@ -9003,13 +9057,122 @@ export const AdminPage: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Modal: In-App Responsive Product Preview (BUG-19) */}
+      {previewProduct && (
+        <div className="admin-modal-overlay" onClick={() => setPreviewProduct(null)}>
+          <div className="admin-modal-card admin-product-preview-modal" style={{ maxWidth: '520px', width: '95%' }} onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <h3 className="admin-modal-title">Product Preview</h3>
+              <button
+                type="button"
+                onClick={() => setPreviewProduct(null)}
+                className="admin-modal-close-btn"
+                aria-label="Close product preview"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="admin-modal-body" style={{ gap: '0.9rem' }}>
+              <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <img
+                  src={getUploadUrl(previewProduct.imageUrl)}
+                  alt={previewProduct.name}
+                  style={{
+                    width: '88px',
+                    height: '88px',
+                    borderRadius: '10px',
+                    objectFit: 'contain',
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    padding: '6px',
+                    flexShrink: 0,
+                  }}
+                />
+                <div style={{ flex: '1 1 180px', minWidth: 0 }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#15803D', textTransform: 'uppercase' }}>
+                    {previewProduct.category}
+                  </div>
+                  <h4 style={{ margin: '0.15rem 0', fontSize: '1.05rem', fontWeight: 800, color: '#0F291B' }}>
+                    {previewProduct.name}
+                  </h4>
+                  <div style={{ fontSize: '0.78rem', color: '#64748B' }}>SKU: {previewProduct.sku}</div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.35rem' }}>
+                    <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F4726' }}>
+                      ₹{Number(previewProduct.price || 0).toLocaleString('en-IN')}
+                    </span>
+                    {previewProduct.mrp && previewProduct.mrp > previewProduct.price && (
+                      <span style={{ fontSize: '0.8rem', color: '#94A3B8', textDecoration: 'line-through' }}>
+                        ₹{Number(previewProduct.mrp).toLocaleString('en-IN')}
+                      </span>
+                    )}
+                    <span className={`admin-status-badge ${previewProduct.stock === 0 ? 'cancelled' : previewProduct.stock <= 10 ? 'pending' : 'paid'}`}>
+                      {previewProduct.status} ({previewProduct.stock})
+                    </span>
+                  </div>
+                </div>
+              </div>
+              {previewProduct.description && (
+                <p style={{ margin: 0, fontSize: '0.82rem', color: '#475569', lineHeight: 1.5 }}>
+                  {previewProduct.description}
+                </p>
+              )}
+              {Array.isArray(previewProduct.variants) && previewProduct.variants.length > 0 && (
+                <div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
+                    Available Pack Sizes
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                    {previewProduct.variants.map((v: any, idx: number) => (
+                      <span
+                        key={v.id || idx}
+                        style={{
+                          fontSize: '0.75rem',
+                          padding: '0.28rem 0.6rem',
+                          borderRadius: '6px',
+                          background: '#F1F5F9',
+                          border: '1px solid #CBD5E1',
+                          color: '#0F291B',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {v.sizeLabel || v.label || 'Standard'} — ₹{Number(v.price || 0).toLocaleString('en-IN')}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="admin-modal-footer">
+              <button
+                type="button"
+                onClick={() => setPreviewProduct(null)}
+                className="admin-quick-btn"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = previewProduct;
+                  setPreviewProduct(null);
+                  openEditProductCMS(target);
+                }}
+                className="admin-primary-btn"
+              >
+                <Edit3 size={14} /> Edit Product
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal: Edit Staff Member */}
       {isStaffModalOpen && (
         <div className="admin-modal-overlay">
           <div className="admin-modal-card" style={{ maxWidth: '520px' }}>
             <div className="admin-modal-header">
               <h3 className="admin-modal-title">
-                Edit Staff Member Permissions
+                {editingStaffId ? 'Edit Staff Member Permissions' : 'Add Staff / User'}
               </h3>
               <button
                 type="button"
@@ -9113,7 +9276,7 @@ export const AdminPage: React.FC = () => {
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
                 >
                   <Save size={15} />
-                  Update Permissions
+                  {editingStaffId ? 'Update Permissions' : 'Add User'}
                 </button>
               </div>
             </form>

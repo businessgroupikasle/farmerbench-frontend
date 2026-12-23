@@ -617,6 +617,13 @@ button.agriflow-dropdown-trigger {
     font-weight: 700;
     user-select: none;
   }
+  .agriflow-mobile-summary-link {
+    flex: 1;
+    color: inherit;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
   .agriflow-mobile-nav-summary::-webkit-details-marker {
     display: none;
   }

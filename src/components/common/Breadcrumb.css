@@ -46,28 +46,26 @@
 
 @media (max-width: 768px) {
   .agriera-breadcrumb {
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.75rem;
   }
 
   .agriera-breadcrumb-list {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    gap: 0.25rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.35rem;
     font-size: 0.78rem;
-  }
-
-  .agriera-breadcrumb-list::-webkit-scrollbar {
-    display: none;
+    line-height: 1.45;
   }
 
   .agriera-breadcrumb-item {
-    gap: 0.25rem;
+    gap: 0.3rem;
+    max-width: 100%;
     flex-shrink: 0;
   }
 
   .agriera-breadcrumb-current {
-    max-width: 200px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

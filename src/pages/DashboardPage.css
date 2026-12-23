@@ -404,23 +404,35 @@
 }
 
 .fb-status-pill-blue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
   background: var(--fb-blue-bg);
   color: var(--fb-blue-text);
   border: 1px solid var(--fb-blue-border);
-  padding: 0.2rem 0.65rem;
+  padding: 0.25rem 0.65rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .fb-status-pill-green {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
   background: var(--fb-green-50);
   color: var(--fb-green-800);
   border: 1px solid var(--fb-green-100);
-  padding: 0.2rem 0.65rem;
+  padding: 0.25rem 0.65rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .fb-expected-delivery {
@@ -1170,11 +1182,88 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.85rem;
   padding: 0.75rem 1rem;
   background: var(--fb-green-50);
   border: 1px dashed var(--fb-green-600);
   border-radius: 12px;
+}
+
+.fb-pending-review-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.fb-pending-review-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.fb-pending-review-placeholder {
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  background: var(--fb-green-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fb-green-800);
+  flex-shrink: 0;
+}
+
+.fb-pending-review-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.fb-pending-review-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--fb-text-dark);
+  overflow-wrap: break-word;
+}
+
+.fb-pending-review-rating-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+.fb-pending-review-stars {
+  display: flex;
+  gap: 2px;
+  color: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.fb-pending-review-prompt {
+  font-size: 0.75rem;
+  color: var(--fb-text-muted);
+}
+
+.fb-pending-review-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .fb-pending-review-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .fb-pending-review-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 .fb-review-banner-footer {
@@ -2111,11 +2200,17 @@
 
   .fb-status-pill-blue,
   .fb-status-pill-green {
-    padding: 2px 7px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    align-self: flex-start !important;
+    padding: 4px 10px !important;
     font-size: 0.68rem !important;
     font-weight: 700 !important;
+    line-height: 1.2 !important;
     border-radius: 999px !important;
     flex-shrink: 0 !important;
+    white-space: nowrap !important;
   }
 
   .fb-expected-delivery {
@@ -2363,42 +2458,81 @@
     color: #64748b !important;
   }
 
-  /* Recent Orders Table Compact */
+  /* Recent Orders Table -> Responsive Mobile Cards */
   .fb-table-wrap {
     width: 100% !important;
     max-width: 100% !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
+    overflow: visible !important;
     display: block !important;
     box-sizing: border-box !important;
-    margin-top: 4px !important;
+    margin-top: 6px !important;
   }
 
-  .fb-recent-table {
+  .fb-recent-table,
+  .fb-recent-table tbody {
+    display: block !important;
     width: 100% !important;
-    min-width: 440px !important;
-    border-collapse: collapse !important;
-    font-size: 0.72rem !important;
+    min-width: 0 !important;
   }
 
-  .fb-recent-table th {
-    padding: 5px 6px !important;
-    font-size: 0.68rem !important;
-    white-space: nowrap !important;
+  .fb-recent-table thead {
+    display: none !important;
+  }
+
+  .fb-recent-table tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px 10px !important;
+    padding: 10px !important;
+    margin-bottom: 8px !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+  }
+
+  .fb-recent-table tr:last-child {
+    margin-bottom: 0 !important;
   }
 
   .fb-recent-table td {
-    padding: 6px 6px !important;
-    font-size: 0.72rem !important;
-    white-space: nowrap !important;
+    display: block !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 0.76rem !important;
+    white-space: normal !important;
+    text-align: left !important;
+  }
+
+  .fb-recent-table td::before {
+    display: block;
+    margin-bottom: 2px;
+    color: #94A3B8;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .fb-recent-table td:nth-child(1)::before { content: 'Order ID'; }
+  .fb-recent-table td:nth-child(2)::before { content: 'Date'; }
+  .fb-recent-table td:nth-child(3)::before { content: 'Items'; }
+  .fb-recent-table td:nth-child(4)::before { content: 'Total'; }
+  .fb-recent-table td:nth-child(5)::before { content: 'Status'; }
+  .fb-recent-table td:nth-child(6)::before { content: 'Action'; }
+
+  .fb-recent-table td:nth-child(6) {
+    grid-column: 1 / -1 !important;
+    padding-top: 6px !important;
+    border-top: 1px solid #F1F5F9 !important;
   }
 
   .fb-table-order-id {
-    font-size: 0.72rem !important;
+    font-size: 0.76rem !important;
   }
 
   .fb-table-action-link {
-    font-size: 0.72rem !important;
+    font-size: 0.75rem !important;
   }
 
   /* Need Help Card Compact */
@@ -2554,5 +2688,69 @@
   }
   .fb-metric-card {
     padding: 6px 8px;
+  }
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #printable-invoice,
+  #printable-invoice * {
+    visibility: visible !important;
+  }
+
+  .fb-modal-overlay {
+    position: static !important;
+    inset: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    display: block !important;
+  }
+
+  .fb-modal-box {
+    position: static !important;
+    max-height: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
+  #printable-invoice {
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .fb-modal-header,
+  .fb-modal-footer,
+  .fb-modal-close-btn,
+  .fb-chat-widget-container,
+  .scroll-progress-btn,
+  .agriflow-header,
+  .AgriEra-footer,
+  .fb-mobile-bottom-nav {
+    display: none !important;
   }
 }

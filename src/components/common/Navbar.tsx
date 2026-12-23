@@ -300,7 +300,16 @@ export const Navbar: React.FC = () => {
             </Link>
             <details className="agriflow-mobile-nav-group">
               <summary className={`agriflow-nav-link agriflow-mobile-nav-summary ${isServices ? 'active-text' : ''}`}>
-                <span>Services</span>
+                <Link
+                  to="/services"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="agriflow-mobile-summary-link"
+                >
+                  Services
+                </Link>
                 <ChevronDown size={17} aria-hidden="true" />
               </summary>
               <div className="agriflow-mobile-submenu">

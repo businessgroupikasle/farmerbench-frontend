@@ -46,12 +46,17 @@
 /* Clear the fixed mobile bottom navigation */
 @media (max-width: 980px) {
   .scroll-progress-btn {
-    left: 10px;
-    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-    width: 48px;
-    height: 48px;
+    left: 8px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    width: 40px;
+    height: 40px;
     padding: 3px;
   }
+}
+
+body:has(.fb-modal-overlay) .scroll-progress-btn,
+body:has(.fb-modal-overlay) .fb-chat-widget-container {
+  display: none !important;
 }
 
 /* Sit above the product compare bar, which also starts at the left edge */

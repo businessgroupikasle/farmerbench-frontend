@@ -429,6 +429,9 @@
 
 /* Responsive */
 @media (max-width: 960px) {
+  .checkout-page-container {
+    margin-top: 3.25rem;
+  }
   .checkout-grid {
     grid-template-columns: 1fr;
   }

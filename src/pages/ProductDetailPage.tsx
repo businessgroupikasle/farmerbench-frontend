@@ -899,9 +899,6 @@ export const ProductDetailPage: React.FC = () => {
             </div>
           </div>
         </div>
-        <div className="pdp-mobile-footer">
-          <Footer />
-        </div>
       </div>
 
       {/* 3. Crop Expert Assistance Banner */}
@@ -1569,9 +1566,6 @@ export const ProductDetailPage: React.FC = () => {
           >
             <span>{isOutOfStock ? 'Sold Out' : 'Buy Now'}</span>
           </button>
-        </div>
-        <div className="pdp-mobile-footer">
-          <Footer />
         </div>
       </div>
 

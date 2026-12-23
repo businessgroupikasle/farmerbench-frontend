@@ -36,40 +36,29 @@ export const ReviewsFeedbackCard: React.FC<ReviewsFeedbackCardProps> = ({
       <div className="fb-reviews-stack">
         {firstPurchased ? (
           <div className="fb-pending-review-box">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div className="fb-pending-review-info">
               {firstPurchased.imageUrl ? (
                 <img
                   src={firstPurchased.imageUrl}
                   alt={firstPurchased.title}
-                  style={{ width: '42px', height: '42px', borderRadius: '6px', objectFit: 'cover' }}
+                  className="fb-pending-review-img"
                 />
               ) : (
-                <div
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '6px',
-                    background: 'var(--fb-green-100)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'var(--fb-green-800)',
-                  }}
-                >
+                <div className="fb-pending-review-placeholder">
                   <MessageSquare size={20} />
                 </div>
               )}
-              <div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 800 }}>
+              <div className="fb-pending-review-text">
+                <div className="fb-pending-review-title">
                   {firstPurchased.title}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.15rem' }}>
-                  <div style={{ display: 'flex', gap: '2px', color: '#cbd5e1' }}>
+                <div className="fb-pending-review-rating-row">
+                  <div className="fb-pending-review-stars">
                     {[1, 2, 3, 4, 5].map((i) => (
                       <Star key={i} size={14} />
                     ))}
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--fb-text-muted)' }}>
+                  <span className="fb-pending-review-prompt">
                     How was this product?
                   </span>
                 </div>
@@ -77,7 +66,7 @@ export const ReviewsFeedbackCard: React.FC<ReviewsFeedbackCardProps> = ({
             </div>
 
             <button
-              className="fb-btn-primary-dark"
+              className="fb-btn-primary-dark fb-pending-review-btn"
               onClick={() => onWriteReview(firstPurchased)}
             >
               Write a Review

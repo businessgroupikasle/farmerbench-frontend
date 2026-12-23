@@ -714,8 +714,16 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
           },
         ];
 
-  const handlePrint = () => {
+  const isPrintingRef = React.useRef(false);
+  const handlePrint = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isPrintingRef.current) return;
+    isPrintingRef.current = true;
     window.print();
+    setTimeout(() => {
+      isPrintingRef.current = false;
+    }, 800);
   };
 
   return (

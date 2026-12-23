@@ -578,18 +578,10 @@
     padding: .1rem .22rem;
   }
 }
-/* Mobile/tablet: keep copyright, payment icons and contact details above the fixed bottom nav
-   and the floating chat / WhatsApp / scroll-to-top buttons that sit just above it (P2-131) */
+/* Mobile/tablet: keep copyright, payment icons and contact details above the fixed bottom nav */
 @media (max-width: 980px) {
   .AgriEra-footer {
-    padding-bottom: calc(138px + env(safe-area-inset-bottom)) !important;
-  }
-}
-
-/* Phone: the WhatsApp and chat buttons are stacked above the badges' corner */
-@media (max-width: 680px) {
-  .AgriEra-footer {
-    padding-bottom: calc(176px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom)) !important;
   }
 }
 
