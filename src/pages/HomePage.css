@@ -798,7 +798,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: right center;
 }
 .agriflow-hero-overlay {
   z-index: 1;
@@ -998,25 +998,25 @@
   .agriflow-hero-description {
     width: 100%;
     max-width: 100%;
-    margin: 0.25rem 0 0;
+    margin: 0.3rem 0 0;
     color: rgba(255, 255, 255, 0.93);
-    font-size: 0.66rem;
-    line-height: 1.4;
+    font-size: 0.8rem;
+    line-height: 1.45;
     font-weight: 500;
     overflow-wrap: anywhere;
   }
   .agriflow-hero-actions {
     width: auto;
-    margin: 8px 0 0;
-    gap: 6px;
+    margin: 10px 0 0;
+    gap: 8px;
     flex-wrap: wrap;
   }
   .agriflow-hero-btn {
-    min-height: 32px;
+    min-height: 40px;
     min-width: auto;
-    padding: 0.42rem 0.75rem;
-    font-size: 0.62rem;
-    border-radius: 5px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.78rem;
+    border-radius: 6px;
     white-space: nowrap;
   }
   .agriflow-hero-btn-primary {
@@ -3139,26 +3139,26 @@
 
   .agriflow-our-products-section .agriflow-product-meta {
     margin-bottom: 4px;
-    font-size: 0.52rem;
+    font-size: 0.66rem;
   }
 
   .agriflow-our-products-section .agriflow-product-name {
     min-height: 0;
     margin: 0 0 4px;
-    font-size: 0.68rem;
+    font-size: 0.82rem;
     font-weight: 700;
     line-height: 1.3;
   }
 
   .agriflow-our-products-section .agriflow-product-price {
-    gap: 5px;
-    padding-top: 5px;
+    gap: 6px;
+    padding-top: 6px;
   }
   .agriflow-our-products-section .agriflow-product-price strong {
-    font-size: 0.82rem;
+    font-size: 0.92rem;
   }
   .agriflow-our-products-section .agriflow-product-price del {
-    font-size: 0.57rem;
+    font-size: 0.72rem;
   }
 }
 

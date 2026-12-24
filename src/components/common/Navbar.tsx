@@ -72,7 +72,11 @@ export const Navbar: React.FC = () => {
               alt="AgriEra Logo"
               className="agriflow-brand-logo"
             />
-            <span className="agriflow-brand-text" style={{ fontSize: '1.45rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#165B33', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            <span
+              className="agriflow-brand-text notranslate"
+              translate="no"
+              style={{ fontSize: '1.45rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#165B33', whiteSpace: 'nowrap', flexShrink: 0 }}
+            >
               AgriEra
             </span>
           </Link>

@@ -462,6 +462,15 @@ export const CropDoctorPage: React.FC = () => {
 
   return (
     <div className="crop-doctor-page">
+      <header className="crop-doctor-page-header">
+        <div className="crop-doctor-page-header-inner">
+          <h1 className="crop-doctor-page-title">Crop Doctor</h1>
+          <p className="crop-doctor-page-subtitle">
+            Upload crop symptoms and photos to receive a certified agronomist diagnosis and treatment prescription.
+          </p>
+        </div>
+      </header>
+
       {/* ====================================================================
           2. FOUR-STEP WORKFLOW PROCESS BAR (Exact from Design Screenshot)
           ==================================================================== */}

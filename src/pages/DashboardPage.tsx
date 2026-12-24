@@ -8,6 +8,7 @@ import { useWishlistStore } from '../store/wishlistStore';
 import { useUIStore } from '../store/uiStore';
 import { Order, Product } from '@formerbench/shared';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { downloadOrderInvoicePdf } from '../utils/invoicePdf';
 
 // Dashboard Components
 import { DashboardSidebar, DashboardMobileBar } from '../components/dashboard/DashboardSidebar';
@@ -284,8 +285,7 @@ export const DashboardPage: React.FC = () => {
                     setIsInvoiceModalOpen(true);
                   }}
                   onDownloadInvoice={(ord) => {
-                    setSelectedOrder(ord || primaryActiveOrder);
-                    setIsInvoiceModalOpen(true);
+                    downloadOrderInvoicePdf(ord || primaryActiveOrder);
                   }}
                 />
 
@@ -528,7 +528,7 @@ export const DashboardPage: React.FC = () => {
                 onViewAllOrders={() => handleSelectTab('orders')}
                 onTrackOrder={() => setIsTrackingModalOpen(true)}
                 onViewDetails={() => setIsInvoiceModalOpen(true)}
-                onDownloadInvoice={() => setIsInvoiceModalOpen(true)}
+                onDownloadInvoice={(ord) => downloadOrderInvoicePdf(ord || primaryActiveOrder)}
               />
             </div>
           )}

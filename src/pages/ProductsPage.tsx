@@ -67,8 +67,10 @@ export const ProductsPage: React.FC = () => {
     const urlPage = searchParams.get('page');
 
     // The URL is the source of truth: a bare /products must not keep a stale category/search
-    setCategory(urlCategory || undefined);
-    setSubcategory(urlSubcategory || undefined);
+    const normalizedCategory = urlCategory ? urlCategory.trim().toLowerCase() : undefined;
+    const normalizedSubcategory = urlSubcategory ? urlSubcategory.trim().toLowerCase() : undefined;
+    setCategory(normalizedCategory);
+    setSubcategory(normalizedSubcategory);
     setSearch(urlSearch || undefined);
     if (urlFeatured) {
       useFilterStore.setState((state) => ({
@@ -145,12 +147,45 @@ export const ProductsPage: React.FC = () => {
 
   if (filters.category) {
     const activeCategory = apiCategories.find(
-      (c) => c.slug === filters.category || c.id === filters.category
+      (c) =>
+        c.slug.toLowerCase() === filters.category?.toLowerCase() ||
+        c.id === filters.category
     );
     activeChips.push({
       id: 'category',
       label: `Category: ${activeCategory?.name || filters.category}`,
       onRemove: () => handleCategoryClick(''),
+    });
+
+    if (filters.subcategoryId) {
+      const activeSub = activeCategory?.subcategories?.find(
+        (s) =>
+          s.id === filters.subcategoryId ||
+          s.slug.toLowerCase() === filters.subcategoryId?.toLowerCase()
+      );
+      activeChips.push({
+        id: 'subcategory',
+        label: `Subcategory: ${activeSub?.name || filters.subcategoryId}`,
+        onRemove: () => {
+          setSubcategory(undefined);
+          const nextParams = new URLSearchParams(searchParams);
+          nextParams.delete('subcategory');
+          nextParams.set('page', '1');
+          setSearchParams(nextParams);
+        },
+      });
+    }
+  } else if (filters.subcategoryId) {
+    activeChips.push({
+      id: 'subcategory',
+      label: `Subcategory: ${filters.subcategoryId}`,
+      onRemove: () => {
+        setSubcategory(undefined);
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('subcategory');
+        nextParams.set('page', '1');
+        setSearchParams(nextParams);
+      },
     });
   }
 
@@ -281,13 +316,17 @@ export const ProductsPage: React.FC = () => {
               {filters.search
                 ? `Results for "${filters.search}"`
                 : filters.category
-                ? `${apiCategories.find((c) => c.slug === filters.category || c.id === filters.category)?.name || filters.category} Catalog`
+                ? `${apiCategories.find((c) => c.slug.toLowerCase() === filters.category?.toLowerCase() || c.id === filters.category)?.name || filters.category} Catalog`
                 : 'All Agricultural Catalogue'}
             </h2>
             <span className="fb-catalog-count-text">
-              {pagination
+              {isError
+                ? 'Unable to load products'
+                : pagination
                 ? `Showing ${products.length} of ${pagination.total} genuine products`
-                : 'Loading products...'}
+                : isLoading
+                ? 'Loading products...'
+                : '0 products found'}
             </span>
           </div>
 

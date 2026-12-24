@@ -689,7 +689,7 @@ export const CartPage: React.FC = () => {
               </div>
               <div className="cart-trust-item">
                 <Truck size={16} className="cart-trust-icon" />
-                <span>Direct Farm Gate Dispatch in 24-48 Hours</span>
+                <span>Dispatched in 24–48 Hours • Delivered in 3–5 Business Days</span>
               </div>
               <div className="cart-trust-item">
                 <Headphones size={16} className="cart-trust-icon" />

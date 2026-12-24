@@ -552,15 +552,41 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
   const [location, setLocation] = useState(user?.location || '');
   const [crops, setCrops] = useState(user?.crops || 'Paddy, Sugarcane (12 Acres)');
   const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    setName(user?.name || '');
+    setPhone(user?.phone || '');
+    setLocation(user?.location || '');
+    setCrops(user?.crops || 'Paddy, Sugarcane (12 Acres)');
+    setFormError('');
+  }, [isOpen, user]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
+    if (!name.trim()) {
+      setFormError('Full name is required.');
+      return;
+    }
+    if (!location.trim()) {
+      setFormError('Farm / delivery address is required.');
+      return;
+    }
     setIsSaving(true);
     try {
-      await onSaveProfile({ name, phone, location, crops });
+      await onSaveProfile({
+        name: name.trim(),
+        phone: phone.trim(),
+        location: location.trim(),
+        crops: crops.trim(),
+      });
       onClose();
+    } catch (err: any) {
+      setFormError(err?.message || 'Unable to save address details.');
     } finally {
       setIsSaving(false);
     }
@@ -578,6 +604,11 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
 
         <form onSubmit={handleSubmit}>
           <div className="fb-modal-body">
+            {formError && (
+              <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', fontSize: '0.82rem', fontWeight: 600 }}>
+                {formError}
+              </div>
+            )}
             <div className="fb-form-group">
               <label className="fb-form-label">Full Name</label>
               <input
@@ -719,11 +750,40 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
     e.preventDefault();
     e.stopPropagation();
     if (isPrintingRef.current) return;
+    const invoiceEl = document.getElementById('printable-invoice');
+    if (!invoiceEl) {
+      window.print();
+      return;
+    }
     isPrintingRef.current = true;
-    window.print();
-    setTimeout(() => {
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (doc) {
+      doc.open();
+      doc.write(`<!doctype html><html><head><title>Tax Invoice ${orderId}</title><style>@page{size:auto;margin:12mm;}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;margin:0;padding:0;}table{width:100%;border-collapse:collapse;}</style></head><body>${invoiceEl.innerHTML}</body></html>`);
+      doc.close();
+      iframe.contentWindow?.focus();
+      setTimeout(() => {
+        iframe.contentWindow?.print();
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+          isPrintingRef.current = false;
+        }, 500);
+      }, 150);
+    } else {
+      document.body.removeChild(iframe);
+      window.print();
       isPrintingRef.current = false;
-    }, 800);
+    }
   };
 
   return (

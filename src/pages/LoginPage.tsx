@@ -707,7 +707,7 @@ export const LoginPage: React.FC = () => {
                 </div>
                 <div className="auth-hero-feature-pill">
                   <Truck size={16} className="auth-hero-feature-icon" />
-                  <span>Direct Farm Gate Deliveries in 24-48 Hours</span>
+                  <span>Dispatched in 24–48 Hours • Delivery in 3–5 Business Days</span>
                 </div>
                 <div className="auth-hero-feature-pill">
                   <span>Welcome Coupon: ₹120 Off First Order</span>
@@ -1424,14 +1424,22 @@ export const LoginPage: React.FC = () => {
 
                       {/* Terms Agreement */}
                       <div className="auth-meta-row">
-                        <label className="auth-remember-label" style={{ fontSize: '0.78rem' }}>
+                        <label className="auth-remember-label" style={{ fontSize: '0.78rem', alignItems: 'flex-start', gap: '0.45rem' }}>
                           <input
                             type="checkbox"
-                            defaultChecked
                             required
-                            style={{ accentColor: '#15803D', width: '16px', height: '16px', cursor: 'pointer' }}
+                            style={{ accentColor: '#15803D', width: '16px', height: '16px', cursor: 'pointer', marginTop: '2px', flexShrink: 0 }}
                           />
-                          <span>I accept Terms of Service & Privacy Policy</span>
+                          <span>
+                            I accept the{' '}
+                            <Link to="/terms" style={{ color: '#15803D', fontWeight: 700, textDecoration: 'underline' }}>
+                              Terms of Service
+                            </Link>{' '}
+                            &amp;{' '}
+                            <Link to="/privacy-policy" style={{ color: '#15803D', fontWeight: 700, textDecoration: 'underline' }}>
+                              Privacy Policy
+                            </Link>
+                          </span>
                         </label>
                       </div>
 

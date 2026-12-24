@@ -17,7 +17,7 @@ export const DefaultAddressCard: React.FC<DefaultAddressCardProps> = ({
   const location = user?.location;
   const phone = shippingAddress?.phone || user?.phone;
 
-  const hasAddress = !!shippingAddress || !!location;
+  const hasAddress = !!location || !!shippingAddress;
 
   return (
     <div className="fb-card">
@@ -33,9 +33,11 @@ export const DefaultAddressCard: React.FC<DefaultAddressCardProps> = ({
           <>
             <div className="fb-address-name">{recipientName}</div>
             <p className="fb-address-text">
-              {shippingAddress
-                ? `${shippingAddress.street}, ${shippingAddress.city}, ${shippingAddress.state} - ${shippingAddress.postalCode}`
-                : location}
+              {location
+                ? location
+                : shippingAddress
+                  ? `${shippingAddress.street}, ${shippingAddress.city}, ${shippingAddress.state} - ${shippingAddress.postalCode}`
+                  : ''}
             </p>
             {phone && <div className="fb-address-phone">{phone}</div>}
 

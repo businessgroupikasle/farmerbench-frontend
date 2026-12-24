@@ -21,7 +21,9 @@ export const ProductFilters: React.FC = () => {
   } = useFilterStore();
 
   const selectedCategory = categories.find(
-    (category) => filters.category === category.slug || filters.category === category.id
+    (category) =>
+      category.slug.toLowerCase() === filters.category?.toLowerCase() ||
+      category.id === filters.category
   );
   const activeSubcategories = (selectedCategory?.subcategories || []).filter(
     (subcategory) => subcategory.isActive
@@ -131,7 +133,9 @@ export const ProductFilters: React.FC = () => {
           </button>
 
           {categories.filter((cat) => cat.isActive).map((cat) => {
-            const isSelected = filters.category === cat.slug || filters.category === cat.id;
+            const isSelected =
+              filters.category?.toLowerCase() === cat.slug.toLowerCase() ||
+              filters.category === cat.id;
             return (
               <button
                 key={cat.id}

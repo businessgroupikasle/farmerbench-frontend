@@ -193,6 +193,7 @@ export const ContactPage: React.FC = () => {
                     <input
                       id="contact-name"
                       type="text"
+                      required
                       placeholder="Your Name *"
                       value={formData.name}
                       onChange={(e) => updateField('name', e.target.value)}
@@ -207,6 +208,7 @@ export const ContactPage: React.FC = () => {
                     <input
                       id="contact-email"
                       type="email"
+                      required
                       placeholder="Your Email *"
                       value={formData.email}
                       onChange={(e) => updateField('email', e.target.value)}
@@ -224,6 +226,7 @@ export const ContactPage: React.FC = () => {
                     id="contact-phone"
                     type="tel"
                     inputMode="tel"
+                    required
                     placeholder="Phone Number *"
                     value={formData.phone}
                     onChange={(e) => updateField('phone', e.target.value)}
@@ -239,6 +242,7 @@ export const ContactPage: React.FC = () => {
                   <input
                     id="contact-subject"
                     type="text"
+                    required
                     maxLength={200}
                     placeholder="Subject *"
                     value={formData.subject}
@@ -255,6 +259,7 @@ export const ContactPage: React.FC = () => {
                   <textarea
                     id="contact-message"
                     rows={4}
+                    required
                     maxLength={5000}
                     placeholder="Your Message *"
                     value={formData.message}

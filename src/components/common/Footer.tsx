@@ -45,7 +45,7 @@ export const Footer: React.FC = () => {
                 style={{ width: '50px', height: '50px', borderRadius: '50%', objectFit: 'contain', backgroundColor: '#FFFFFF', padding: '2px' }}
               />
               <div className="AgriEra-brand-name-group">
-                <span className="AgriEra-brand-title" style={{ fontSize: '1.4rem', fontWeight: 800, color: '#FFFFFF' }}>AgriEra</span>
+                <span className="AgriEra-brand-title notranslate" translate="no" style={{ fontSize: '1.4rem', fontWeight: 800, color: '#FFFFFF' }}>AgriEra</span>
                 <span className="AgriEra-brand-tagline">Grow Better, Live Better</span>
               </div>
             </Link>

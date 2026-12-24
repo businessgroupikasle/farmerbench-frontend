@@ -64,6 +64,7 @@ import { useCategories, useCategoryMutations } from '../hooks/useCategories';
 import { useSubcategories, useSubcategoryMutations } from '../hooks/useSubcategories';
 import { useUIStore } from '../store/uiStore';
 import { getUploadUrl } from '../utils/image';
+import { downloadOrderInvoicePdf } from '../utils/invoicePdf';
 import { calculatePackUnitPrice, type PackUnitPriceInfo } from '../utils/packUnitPrice';
 import { uploadService } from '../services/upload.service';
 import './AdminPage.css';
@@ -1457,7 +1458,7 @@ export const AdminPage: React.FC = () => {
   const contacts: Contact[] = contactsData?.data?.contacts || [];
   // Bulk enquiries are stored in their own table (P2-137). Older ones were saved as JSON
   // contact messages; the migration copies those over, so they are hidden from Contacts.
-  const { data: bulkEnquiryData } = useBulkEnquiries(isAdmin);
+  const { data: bulkEnquiryData, refetch: refetchBulkEnquiries } = useBulkEnquiries(isAdmin);
   const { updateStatus: updateBulkEnquiryStatus } = useBulkEnquiryMutations();
   const bulkOrderRequests = bulkEnquiryData?.enquiries || [];
   const bulkOrderIds = new Set(contacts.filter((contact) => parseBulkOrderMessage(contact.message)).map((contact) => contact.id));
@@ -1993,8 +1994,9 @@ export const AdminPage: React.FC = () => {
     status: product.stock === 0 ? 'Out of Stock' : product.stock <= 10 ? 'Low Stock' : 'In Stock',
   })));
 
-  const exportCustomers = () => downloadCsv('agriera-customers', customers.map((customer: any) => ({
-    customerId: customer.id, name: customer.name, email: customer.email, phone: customer.phone,
+  const exportCustomers = () => downloadCsv('agriera-customers', customers.map((customer: any, idx: number) => ({
+    customerId: `AG-CUST-${String(idx + 1).padStart(4, '0')}`,
+    name: customer.name, email: customer.email, phone: customer.phone,
     location: customer.location, crops: customer.crops, status: customer.status,
     verified: customer.emailVerified ?? customer.verified, joinedAt: customer.createdAt,
   })));
@@ -3673,7 +3675,14 @@ export const AdminPage: React.FC = () => {
                   <h2 className="admin-welcome-title" style={{ fontSize: '1.4rem' }}>Orders Management</h2>
                   <p className="admin-welcome-sub">Manage, track shipments, and update customer order statuses.</p>
                 </div>
-                <button onClick={() => showToast('Orders refreshed from server')} className="admin-quick-btn">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await Promise.all([refetchOrders(), refetchBulkEnquiries()]);
+                    showToast('Orders refreshed from server');
+                  }}
+                  className="admin-quick-btn"
+                >
                   <RefreshCw size={14} /> Refresh
                 </button>
               </div>
@@ -3754,7 +3763,13 @@ export const AdminPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredOrders.map((ord) => (
+                    {filteredOrders.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} style={{ textAlign: 'center', padding: '2rem 1rem', color: '#64748B', fontSize: '0.88rem' }}>
+                          No customer orders found{orderFilter !== 'All' ? ` in "${orderFilter}"` : ''}.
+                        </td>
+                      </tr>
+                    ) : filteredOrders.map((ord) => (
                       <tr key={ord.id}>
                         <td>
                           <span
@@ -7604,16 +7619,65 @@ export const AdminPage: React.FC = () => {
                 <span>{selectedOrder.amount}</span>
               </div>
             </div>
-            <div className="admin-modal-footer">
+            <div className="admin-modal-footer" style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => {
-                  showToast(`Invoice for ${selectedOrder.id} is ready to print.`);
-                  setIsInvoiceModalOpen(false);
+                  downloadOrderInvoicePdf({
+                    id: selectedOrder.realId || selectedOrder.id,
+                    totalPrice: Number(String(selectedOrder.amount || '0').replace(/[^0-9.]/g, '')) || 0,
+                    paymentStatus: selectedOrder.payment,
+                    paymentMethod: selectedOrder.paymentMethod,
+                    createdAt: selectedOrder.rawCreatedAt,
+                    shippingAddress: {
+                      fullName: selectedOrder.customer,
+                      phone: selectedOrder.phone,
+                      street: selectedOrder.shippingAddress || '',
+                      city: '',
+                      state: '',
+                      postalCode: '',
+                    },
+                    items: (selectedOrder.items || []).map((it: any) => ({
+                      title: it.name,
+                      quantity: it.qty,
+                      price: Number(String(it.price || '0').replace(/[^0-9.]/g, '')) || 0,
+                    })),
+                  });
+                  showToast(`Downloaded PDF invoice for ${selectedOrder.id}`);
+                }}
+                className="admin-quick-btn"
+              >
+                <Download size={14} /> Download PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const iframe = document.createElement('iframe');
+                  iframe.style.position = 'fixed';
+                  iframe.style.width = '0';
+                  iframe.style.height = '0';
+                  iframe.style.border = '0';
+                  document.body.appendChild(iframe);
+                  const doc = iframe.contentWindow?.document;
+                  if (doc) {
+                    const itemsRows = (selectedOrder.items || [])
+                      .map((it: any) => `<tr><td style="padding:8px;border-bottom:1px solid #e2e8f0;">${it.name}</td><td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${it.qty}</td><td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;">${it.price}</td></tr>`)
+                      .join('');
+                    doc.open();
+                    doc.write(`<!doctype html><html><head><title>Invoice ${selectedOrder.id}</title><style>@page{size:auto;margin:12mm;}body{font-family:system-ui,-apple-system,sans-serif;color:#0f172a;margin:0;padding:12px;}table{width:100%;border-collapse:collapse;margin:16px 0;}</style></head><body><h2 style="margin:0 0 4px;color:#0F4726;">AgriEra Agro Pvt Ltd</h2><p style="margin:0 0 12px;font-size:12px;color:#64748b;">Invoice ${selectedOrder.id} • ${selectedOrder.date}</p><p><strong>Customer:</strong> ${selectedOrder.customer} (${selectedOrder.phone})<br/><strong>Address:</strong> ${selectedOrder.shippingAddress || 'N/A'}<br/><strong>Payment:</strong> ${selectedOrder.paymentMethodLabel} (${selectedOrder.payment})</p><table><thead><tr style="background:#f8fafc;"><th style="padding:8px;text-align:left;">Item</th><th style="padding:8px;text-align:center;">Qty</th><th style="padding:8px;text-align:right;">Price</th></tr></thead><tbody>${itemsRows}</tbody></table><h3 style="text-align:right;color:#0F4726;">Total: ${selectedOrder.amount}</h3></body></html>`);
+                    doc.close();
+                    iframe.contentWindow?.focus();
+                    setTimeout(() => {
+                      iframe.contentWindow?.print();
+                      setTimeout(() => document.body.removeChild(iframe), 500);
+                    }, 150);
+                  } else {
+                    document.body.removeChild(iframe);
+                  }
                 }}
                 className="admin-primary-btn"
               >
-                <Download size={14} /> Print Invoice
+                <FileText size={14} /> Print Invoice
               </button>
             </div>
           </div>
@@ -8284,13 +8348,13 @@ export const AdminPage: React.FC = () => {
       {isBlogModalOpen && (
         <div className="admin-modal-overlay" onClick={() => setIsBlogModalOpen(false)}>
           <div
-            className="admin-modal-card"
+            className="admin-modal-card admin-article-modal-card"
             style={{ maxWidth: '850px', width: '95%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="admin-modal-header" style={{ padding: '1.25rem 1.75rem', borderBottom: '1px solid #E2E8F0' }}>
-              <div>
+            <div className="admin-modal-header admin-article-modal-header" style={{ padding: '1.25rem 1.75rem', borderBottom: '1px solid #E2E8F0' }}>
+              <div className="admin-article-modal-heading">
                 <h3 className="admin-modal-title" style={{ fontSize: '1.25rem', fontWeight: 800, color: '#17251E' }}>
                   {editingBlog ? '✏️ Edit Agricultural Article' : '📝 Create New Agricultural Article'}
                 </h3>
@@ -8299,9 +8363,9 @@ export const AdminPage: React.FC = () => {
                 </p>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div className="admin-article-modal-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 {/* Editor Tabs */}
-                <div style={{ display: 'flex', background: '#F1F5F9', padding: '3px', borderRadius: '8px' }}>
+                <div className="admin-article-modal-tabs" style={{ display: 'flex', background: '#F1F5F9', padding: '3px', borderRadius: '8px' }}>
                   <button
                     type="button"
                     onClick={() => setBlogEditorTab('content')}
@@ -8765,7 +8829,7 @@ export const AdminPage: React.FC = () => {
 
             {/* Modal Footer with Actions */}
             <div
-              className="admin-modal-footer"
+              className="admin-modal-footer admin-article-modal-footer"
               style={{
                 padding: '1rem 1.75rem',
                 borderTop: '1px solid #E2E8F0',
@@ -8777,12 +8841,12 @@ export const AdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsBlogModalOpen(false)}
-                className="admin-quick-btn"
+                className="admin-quick-btn admin-article-cancel-btn"
               >
                 Cancel
               </button>
 
-              <div style={{ display: 'flex', gap: '0.65rem' }}>
+              <div className="admin-article-modal-footer-actions" style={{ display: 'flex', gap: '0.65rem' }}>
                 <button
                   type="button"
                   onClick={() => handleSaveBlogCMS('DRAFT')}
@@ -9179,7 +9243,7 @@ export const AdminPage: React.FC = () => {
             <div className="admin-modal-body" style={{ gap: '0.9rem' }}>
               <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <img
-                  src={getUploadUrl(previewProduct.imageUrl)}
+                  src={getUploadUrl(previewProduct.image || previewProduct.images?.[0] || previewProduct.imageUrl)}
                   alt={previewProduct.name}
                   style={{
                     width: '88px',

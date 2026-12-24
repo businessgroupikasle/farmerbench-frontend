@@ -148,6 +148,34 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     document.body.appendChild(script);
   }, []);
 
+  // Keep the brand name "AgriEra" untranslated across all Google Translate languages
+  useEffect(() => {
+    if (currentLang === 'en' || typeof document === 'undefined') return;
+    const brandPatterns = [/விவசாய\s*சகாப்தம்/g, /விவசாய\s*சகாப்த/g, /அக்ரி\s*சகாப்தம்/g];
+    const fixBrandNodes = () => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const text = node.nodeValue;
+        if (!text) continue;
+        let next = text;
+        for (const pattern of brandPatterns) {
+          next = next.replace(pattern, 'AgriEra');
+        }
+        if (next !== text) {
+          node.nodeValue = next;
+          if (node.parentElement && !node.parentElement.classList.contains('notranslate')) {
+            node.parentElement.setAttribute('translate', 'no');
+          }
+        }
+      }
+    };
+    fixBrandNodes();
+    const observer = new MutationObserver(() => fixBrandNodes());
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [currentLang]);
+
   return (
     <LanguageContext.Provider
       value={{

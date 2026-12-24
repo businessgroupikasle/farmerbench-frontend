@@ -1688,15 +1688,15 @@
   .fb-product-card { min-width: 0; border-radius: 9px; border: 1px solid #E2E8E4; }
   .fb-card-media-wrapper { padding-top: 100%; background: #F8FAF8; }
   .fb-card-image-link { padding: 0.75rem; }
-  .fb-card-badges { top: 4px; left: 4px; gap: 3px; max-width: 68%; }
-  .fb-badge { padding: 2px 4px; font-size: .43rem; line-height: 1.1; }
-  .fb-card-top-actions { top: 4px; right: 4px; gap: 3px; }
-  .fb-card-action-btn { width: 22px; height: 22px; }
-  .fb-card-action-btn svg { width: 12px; height: 12px; }
-  .fb-card-content { min-width: 0; padding: 5px; }
-  .fb-card-meta-row { align-items: center; gap: 2px; margin-bottom: 3px; }
-  .fb-card-category { max-width: 100%; font-size: .41rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fb-card-pack-size { padding: 1px 2px; font-size: .39rem; }
+  .fb-card-badges { top: 6px; left: 6px; gap: 4px; max-width: 68%; }
+  .fb-badge { padding: 3px 6px; font-size: .62rem; line-height: 1.15; }
+  .fb-card-top-actions { top: 6px; right: 6px; gap: 4px; }
+  .fb-card-action-btn { width: 34px; height: 34px; }
+  .fb-card-action-btn svg { width: 15px; height: 15px; }
+  .fb-card-content { min-width: 0; padding: 8px; }
+  .fb-card-meta-row { align-items: center; gap: 4px; margin-bottom: 4px; }
+  .fb-card-category { max-width: 100%; font-size: .65rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fb-card-pack-size { padding: 2px 5px; font-size: .62rem; }
   .fb-products-page .fb-card-title,
   .fb-products-page .fb-card-title a {
     font-size: 14px !important;
@@ -1733,22 +1733,22 @@
   .fb-card-reviews-count { color: #64748b; font-size: 0.65rem; font-weight: 500; }
   .fb-card-footer { gap: 5px; padding-top: 5px; border-top: 1px solid #F0F4F1; }
   .fb-card-price-group { flex-wrap: wrap; gap: 2px 4px; }
-  .fb-card-current-price { font-size: 1.02rem; line-height: 1; font-weight: 900; }
-  .fb-card-original-price { font-size: .62rem; }
+  .fb-card-current-price { font-size: 1.05rem; line-height: 1; font-weight: 900; }
+  .fb-card-original-price { font-size: .75rem; }
   .fb-card-saving-amount {
     display: inline-flex;
     width: fit-content;
-    padding: 2px 5px;
+    padding: 2px 6px;
     border-radius: 3px;
     background: #ef4444;
     color: #ffffff;
-    font-size: .58rem;
+    font-size: .66rem;
     font-weight: 800;
     line-height: 1.2;
   }
   .fb-card-cta-group { flex-direction: row; gap: 0; }
   .fb-add-to-cart-btn { display: none; }
-  .fb-buy-now-btn { width: 100%; flex: 1 1 100%; min-width: 0; min-height: 31px; padding: 5px 6px; font-size: .72rem; border-radius: 5px; gap: 4px; }
+  .fb-buy-now-btn { width: 100%; flex: 1 1 100%; min-width: 0; min-height: 40px; padding: 6px 8px; font-size: .78rem; border-radius: 6px; gap: 5px; }
   .fb-buy-now-btn svg { width: 12px; height: 12px; }
   .fb-buy-now-btn .fb-cta-label-full { display: inline; }
   .fb-buy-now-btn .fb-cta-label-mobile { display: none; }

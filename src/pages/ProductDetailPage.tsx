@@ -316,9 +316,36 @@ export const ProductDetailPage: React.FC = () => {
     return { label: size, mrp, sellingPrice, stock: stockCount, sku, variantId: undefined };
   };
 
-  const effectivePackSize = availablePackSizes.includes(selectedPackSize)
+  const effectivePackSizeRaw = availablePackSizes.includes(selectedPackSize)
     ? selectedPackSize
     : (availablePackSizes[0] || '500 g');
+  const formatPackSizeLabel = (raw: string) => {
+    const trimmed = String(raw || '').trim();
+    if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+      return `${trimmed} g`;
+    }
+    return trimmed;
+  };
+  const effectivePackSize = effectivePackSizeRaw;
+  const effectivePackSizeDisplay = formatPackSizeLabel(effectivePackSizeRaw);
+  const formatVariantTitleSuffix = (sizeLabel: string) => {
+    const clean = sizeLabel.trim();
+    const litreMatch = clean.match(/^(\d+(?:\.\d+)?)\s*(?:l|ltr)$/i);
+    if (litreMatch) {
+      const val = Number(litreMatch[1]);
+      return `${litreMatch[1]} ${val === 1 ? 'Liter' : 'Liters'}`;
+    }
+    return clean;
+  };
+  const displayProductTitle = (() => {
+    const base = String(product.title || '').trim();
+    if (!effectivePackSizeDisplay || availablePackSizes.length === 0) return base;
+    const suffix = formatVariantTitleSuffix(effectivePackSizeDisplay);
+    if (/\((?:[^)]*(?:ml|l|ltr|litres?|liters?|g|gm|grams?|kg|kgs?|\d+)[^)]*)\)\s*$/i.test(base)) {
+      return base.replace(/\((?:[^)]*(?:ml|l|ltr|litres?|liters?|g|gm|grams?|kg|kgs?|\d+)[^)]*)\)\s*$/i, `(${suffix})`);
+    }
+    return `${base} (${suffix})`;
+  })();
   const selectedVariant = getPackSizeVariant(effectivePackSize);
   const currentPrice = selectedVariant.sellingPrice;
   const currentMrp = selectedVariant.mrp;
@@ -585,7 +612,7 @@ export const ProductDetailPage: React.FC = () => {
               to: `/products?${subParams.toString()}`,
             });
           }
-          items.push({ label: product.title });
+          items.push({ label: displayProductTitle });
           return items;
         })()}
       />
@@ -638,7 +665,7 @@ export const ProductDetailPage: React.FC = () => {
             >
               <img
                 src={getUploadUrl(currentImage, 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800')}
-                alt={product.title}
+                alt={displayProductTitle}
                 loading="eager"
                 decoding="async"
                 fetchPriority="high"
@@ -661,7 +688,7 @@ export const ProductDetailPage: React.FC = () => {
           )}
 
           {/* Title */}
-          <h1 className="pdp-title">{product.title}</h1>
+          <h1 className="pdp-title">{displayProductTitle}</h1>
 
           {/* Rating & Review Header */}
           <div className="pdp-rating-row">
@@ -798,7 +825,7 @@ export const ProductDetailPage: React.FC = () => {
                           </span>
                         )}
                         <strong className="pdp-pack-card-label">
-                          {unitInfo ? unitInfo.displayTitle : size}
+                          {unitInfo ? unitInfo.displayTitle : formatPackSizeLabel(size)}
                         </strong>
                         {unitInfo && (
                           <span className="pdp-pack-card-breakdown">{unitInfo.breakdown}</span>
@@ -941,7 +968,7 @@ export const ProductDetailPage: React.FC = () => {
             {(!deliveryStatus || deliveryStatus.available) && (
               <div className="pdp-delivery-estimate">
                 <Truck size={14} style={{ color: '#16a34a' }} />
-                <span>Usually delivered in 3–5 business days directly to your farm address</span>
+                <span>Dispatched in 24–48 hours • Usually delivered in 3–5 business days</span>
               </div>
             )}
           </div>

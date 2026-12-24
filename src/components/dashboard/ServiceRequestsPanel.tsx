@@ -9,7 +9,6 @@ import {
   Loader2,
   X,
   ClipboardList,
-  ArrowRight,
 } from 'lucide-react';
 import {
   serviceBookingService,
@@ -417,7 +416,6 @@ export const ServiceRequestsPanel: React.FC<ServiceRequestsPanelProps> = ({
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     <span className={`srp-status-pill ${meta.badgeClass}`}>{meta.label}</span>
-                    <ArrowRight size={16} style={{ color: '#64748b' }} />
                   </div>
                 </button>
               );
