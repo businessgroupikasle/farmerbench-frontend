@@ -226,16 +226,15 @@ export const CheckoutPage: React.FC = () => {
         setState(formattedState);
       }
 
-      // Every post office returned for this PIN becomes a selectable place.
+      // Every post office returned for this PIN becomes an optional autocomplete suggestion.
       const allSuggestions: string[] = [];
       if (place.postOffices && place.postOffices.length > 0) {
         place.postOffices.forEach((po) => {
           const postOffice = po.trim();
           if (postOffice && !allSuggestions.includes(postOffice)) allSuggestions.push(postOffice);
         });
-      if (!allSuggestions.length && bestCity) allSuggestions.push(bestCity);
       }
-      setCity(allSuggestions[0] || bestCity);
+      if (!allSuggestions.length && bestCity) allSuggestions.push(bestCity);
       setAvailableCities(allSuggestions);
       setPostalStatus(`✓ ${dist || bestCity}, ${place.state}`);
     }).catch((error) => {
@@ -663,22 +662,21 @@ export const CheckoutPage: React.FC = () => {
                   {/* 2. City / Town */}
                   <div className="checkout-field">
                     <label className="checkout-label">City / Town *</label>
-                    {availableCities.length > 0 ? (
-                      <select required value={city} onChange={(e) => setCity(e.target.value)} className="checkout-select checkout-city-select">
-                        {availableCities.map((place) => <option key={place} value={place}>{place}</option>)}
-                      </select>
-                    ) : (
-                      <input
-                        type="text"
-                        required
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        placeholder={pincode.length === 6 ? 'Finding places...' : 'Enter pincode first'}
-                        className="checkout-input"
-                      />
-                    )}
-                    {availableCities.length > 1 && (
-                      <small className="checkout-place-hint">{availableCities.length} places available for this pincode</small>
+                    <input
+                      type="text"
+                      required
+                      list={availableCities.length > 0 ? 'checkout-city-suggestions' : undefined}
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="Enter your city / town"
+                      className="checkout-input"
+                    />
+                    {availableCities.length > 0 && (
+                      <datalist id="checkout-city-suggestions">
+                        {availableCities.map((place) => (
+                          <option key={place} value={place} />
+                        ))}
+                      </datalist>
                     )}
                   </div>
 

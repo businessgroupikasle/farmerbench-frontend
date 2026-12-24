@@ -25,6 +25,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { getUploadUrl } from '../utils/image';
+import { calculatePackUnitPrice } from '../utils/packUnitPrice';
 import { postalCodeService } from '../services/postalCode.service';
 import { ProductShareModal } from '../components/product/ProductShareModal';
 import { ProductImageLightbox } from '../components/product/ProductImageLightbox';
@@ -67,6 +68,7 @@ export const ProductDetailPage: React.FC = () => {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [selectedPackSize, setSelectedPackSize] = useState<string>(availablePackSizes[0] || '500 g');
+  const [showAllPackSizes, setShowAllPackSizes] = useState(false);
   const [activeTab, setActiveTab] = useState<
     'description' | 'details' | 'benefits' | 'how-to-use' | 'dosage' | 'ingredients' | 'faqs' | 'reviews'
   >('description');
@@ -325,6 +327,8 @@ export const ProductDetailPage: React.FC = () => {
   const discountPercent = isDiscounted
     ? Math.round(((currentMrp - currentPrice) / currentMrp) * 100)
     : 0;
+  const savingsAmount = isDiscounted ? Math.max(0, currentMrp - currentPrice) : 0;
+  const selectedUnitInfo = calculatePackUnitPrice(effectivePackSize, currentPrice);
   const isOutOfStock = currentStock === 0;
   const skuCode = selectedVariant.sku;
 
@@ -722,10 +726,16 @@ export const ProductDetailPage: React.FC = () => {
               <span className="pdp-current-price">
                 ₹{currentPrice.toFixed(2)}
               </span>
+              {selectedUnitInfo?.formatted && (
+                <span className="pdp-unit-price-pill">({selectedUnitInfo.formatted})</span>
+              )}
               {isDiscounted && (
                 <>
                   <span className="pdp-mrp-price">₹{currentMrp.toFixed(2)}</span>
                   <span className="pdp-discount-tag">{discountPercent}% OFF</span>
+                  <span className="pdp-savings-tag">
+                    You save ₹{savingsAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                  </span>
                 </>
               )}
             </div>
@@ -733,41 +743,98 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Pack Size Selector */}
-          {availablePackSizes.length > 0 && (
-            <div className="pdp-pack-size-section">
-              <span className="pdp-section-label">Pack Size</span>
-              <div className="pdp-pack-options">
-                {availablePackSizes.map((size) => {
-                  const variant = getPackSizeVariant(size);
-                  const isSelected = effectivePackSize === size;
-                  const variantSavings = Math.max(0, variant.mrp - variant.sellingPrice);
-                  return (
+          {availablePackSizes.length > 0 && (() => {
+            const hasMoreSizes = availablePackSizes.length > 7;
+            const visibleSizes = hasMoreSizes && !showAllPackSizes
+              ? availablePackSizes.slice(0, 7)
+              : availablePackSizes;
+            const unitInfos = availablePackSizes.map((size) => {
+              const variant = getPackSizeVariant(size);
+              return calculatePackUnitPrice(size, variant.sellingPrice);
+            });
+            const validPrices = unitInfos
+              .filter((u): u is NonNullable<typeof u> => Boolean(u && u.unitPrice > 0))
+              .map((u) => u.unitPrice);
+            const lowestUnitPrice = validPrices.length > 1 ? Math.min(...validPrices) : null;
+
+            return (
+              <div className="pdp-pack-size-section">
+                <div className="pdp-pack-size-header">
+                  <span className="pdp-section-label">Pack size</span>
+                  {hasMoreSizes && (
+                    <span className="pdp-pack-size-count">
+                      {visibleSizes.length} of {availablePackSizes.length} sizes
+                    </span>
+                  )}
+                </div>
+                <div className="pdp-pack-options">
+                  {visibleSizes.map((size, idx) => {
+                    const variant = getPackSizeVariant(size);
+                    const isSelected = effectivePackSize === size;
+                    const variantSavings = Math.max(0, variant.mrp - variant.sellingPrice);
+                    const unitInfo = unitInfos[idx];
+                    const isBestValue = Boolean(
+                      unitInfo &&
+                        unitInfo.unitPrice > 0 &&
+                        lowestUnitPrice !== null &&
+                        Math.abs(unitInfo.unitPrice - lowestUnitPrice) < 0.001
+                    );
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => {
+                          setSelectedPackSize(size);
+                          setQuantity(1);
+                          const packImageIndex = getPackSizeImageIndex(size);
+                          if (packImageIndex !== null) setSelectedImageIndex(packImageIndex);
+                        }}
+                        className={'pdp-pack-btn ' + (isSelected ? 'active' : '')}
+                        aria-pressed={isSelected}
+                      >
+                        {isBestValue && (
+                          <span className="pdp-pack-best-badge" title="Best unit price" aria-label="Best value">
+                            ↓
+                          </span>
+                        )}
+                        <strong className="pdp-pack-card-label">
+                          {unitInfo ? unitInfo.displayTitle : size}
+                        </strong>
+                        {unitInfo && (
+                          <span className="pdp-pack-card-breakdown">{unitInfo.breakdown}</span>
+                        )}
+                        {unitInfo?.formatted && (
+                          <span className={'pdp-pack-card-unit' + (isBestValue ? ' is-best' : '')}>
+                            {unitInfo.formatted}
+                          </span>
+                        )}
+                        <small className="pdp-pack-card-meta">{variant.stock > 0 ? `${variant.stock} available` : 'Out of stock'}</small>
+                        <span className="pdp-pack-card-price">Rs. {variant.sellingPrice.toLocaleString('en-IN')}</span>
+                        {variantSavings > 0 && (
+                          <span className="pdp-pack-card-saving">
+                            Save Rs. {variantSavings.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {hasMoreSizes && (
                     <button
-                      key={size}
                       type="button"
-                      onClick={() => {
-                        setSelectedPackSize(size);
-                        setQuantity(1);
-                        const packImageIndex = getPackSizeImageIndex(size);
-                        if (packImageIndex !== null) setSelectedImageIndex(packImageIndex);
-                      }}
-                      className={'pdp-pack-btn ' + (isSelected ? 'active' : '')}
-                      aria-pressed={isSelected}
+                      className="pdp-pack-btn pdp-pack-more-btn"
+                      onClick={() => setShowAllPackSizes((prev) => !prev)}
                     >
-                      <strong className="pdp-pack-card-label">{size}</strong>
-                      <small className="pdp-pack-card-meta">{variant.stock > 0 ? `${variant.stock} available` : 'Out of stock'}</small>
-                      <span className="pdp-pack-card-price">Rs. {variant.sellingPrice.toLocaleString('en-IN')}</span>
-                      {variantSavings > 0 && (
-                        <span className="pdp-pack-card-saving">
-                          Save Rs. {variantSavings.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                        </span>
+                      <span className="pdp-pack-more-plus">{showAllPackSizes ? '−' : '+'}</span>
+                      <strong className="pdp-pack-more-label">{showAllPackSizes ? 'Less' : 'More'}</strong>
+                      {!showAllPackSizes && (
+                        <span className="pdp-pack-card-breakdown">+{availablePackSizes.length - 7} sizes</span>
                       )}
                     </button>
-                  );
-                })}
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="pdp-inline-actions">
           {/* Quantity & CTA Row */}

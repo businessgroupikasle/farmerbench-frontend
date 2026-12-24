@@ -22,13 +22,27 @@ export const HomeHero: React.FC<{ onReady?: () => void }> = ({ onReady }) => {
     const mobileImage = banner?.mobileImage ? getUploadUrl(banner.mobileImage, heroBg) : desktopImage;
     const isPrimary = index === 0;
 
+    const hasTextContent = !banner || Boolean(
+      banner.eyebrow ||
+      banner.title ||
+      banner.highlightedText ||
+      banner.description ||
+      banner.primaryButtonText ||
+      banner.secondaryButtonText
+    );
+    const titleText = banner ? (banner.title || '') : 'Better Farming';
+    const highlightedText = banner ? (banner.highlightedText || '') : 'Starts Here';
+    const descriptionText = banner
+      ? (banner.description || '')
+      : 'Quality agricultural products and trusted farming solutions — all in one place.';
+
     return (
-      <section className="agriflow-hero">
+      <section className={`agriflow-hero${!hasTextContent ? ' agriflow-hero--image-only' : ''}`}>
         <picture className="agriflow-hero-media" aria-hidden="true">
           <source media="(max-width: 768px)" srcSet={mobileImage} />
           <img
             src={desktopImage}
-            alt=""
+            alt={banner?.imageAlt || ''}
             loading={isPrimary ? 'eager' : 'lazy'}
             fetchPriority={isPrimary ? 'high' : 'low'}
             decoding="async"
@@ -41,19 +55,29 @@ export const HomeHero: React.FC<{ onReady?: () => void }> = ({ onReady }) => {
           aria-hidden="true"
           style={{ backgroundColor: banner?.overlayColor || '#000000', opacity: banner?.overlayOpacity ?? 0 }}
         />
-        <div className="container agriflow-hero-content animate-fade-in" style={{ textAlign: banner?.textAlignment || 'left' }}>
-          {banner?.eyebrow && <span>{banner.eyebrow}</span>}
-          <h1 className="agriflow-hero-title"><span>{banner?.title || 'Better Farming'}</span><span>{banner?.highlightedText || 'Starts Here'}</span></h1>
-          <p className="agriflow-hero-description">{banner?.description || 'Quality agricultural products and trusted farming solutions — all in one place.'}</p>
-          <div className="agriflow-hero-actions">
-            {(banner ? Boolean(banner.primaryButtonText) : true) && (
-              <Link to={banner?.primaryButtonLink || '/products'} className="agriflow-hero-btn agriflow-hero-btn-primary">{banner?.primaryButtonText || 'Shop Products'}</Link>
+        {hasTextContent && (
+          <div className="container agriflow-hero-content animate-fade-in" style={{ textAlign: banner?.textAlignment || 'left' }}>
+            {banner?.eyebrow && <span>{banner.eyebrow}</span>}
+            {(titleText || highlightedText) && (
+              <h1 className="agriflow-hero-title">
+                {titleText && <span>{titleText}</span>}
+                {highlightedText && <span>{highlightedText}</span>}
+              </h1>
             )}
-            {(banner ? Boolean(banner.secondaryButtonText) : true) && (
-              <Link to={banner?.secondaryButtonLink || '/services'} className="agriflow-hero-btn agriflow-hero-btn-secondary">{banner?.secondaryButtonText || 'Explore Services'}</Link>
+            {descriptionText && <p className="agriflow-hero-description">{descriptionText}</p>}
+            {(Boolean(banner ? banner.primaryButtonText : true) || Boolean(banner ? banner.secondaryButtonText : true)) && (
+              <div className="agriflow-hero-actions">
+                {(banner ? Boolean(banner.primaryButtonText) : true) && (
+                  <Link to={banner?.primaryButtonLink || '/products'} className="agriflow-hero-btn agriflow-hero-btn-primary">{banner?.primaryButtonText || 'Shop Products'}</Link>
+                )}
+                {(banner ? Boolean(banner.secondaryButtonText) : true) && (
+                  <Link to={banner?.secondaryButtonLink || '/services'} className="agriflow-hero-btn agriflow-hero-btn-secondary">{banner?.secondaryButtonText || 'Explore Services'}</Link>
+                )}
+              </div>
             )}
-          </div><TrustItems />
-        </div>
+            <TrustItems />
+          </div>
+        )}
       </section>
     );
   };

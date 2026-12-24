@@ -183,22 +183,18 @@ export const HeroBannerManager: React.FC = () => {
     event.preventDefault();
     setFormError('');
 
-    if (!String(form.title || '').trim()) {
-      setFormError('Banner title is required.');
-      return;
-    }
     if (!String(form.desktopImage || '').trim()) {
-      setFormError('Desktop image is required.');
+      setFormError('Banner image is required.');
       return;
     }
 
     const payload = {
       ...form,
-      title: String(form.title).trim(),
+      title: String(form.title || '').trim(),
       highlightedText: form.highlightedText || null,
       eyebrow: form.eyebrow || null,
       description: form.description || null,
-      mobileImage: form.mobileImage || null,
+      mobileImage: null,
       imageAlt: form.imageAlt || null,
       primaryButtonText: form.primaryButtonText || null,
       primaryButtonLink: form.primaryButtonLink || null,
@@ -822,16 +818,55 @@ export const HeroBannerManager: React.FC = () => {
                       <div className="hero-preview-overlay" style={{ backgroundColor: form.overlayColor || '#000000', opacity: Number(form.overlayOpacity) || 0 }} />
                       <div className="hero-preview-content" style={{ padding: '1rem', textAlign: form.textAlignment || 'left' }}>
                         {form.eyebrow && <span className="hero-preview-eyebrow">{form.eyebrow}</span>}
-                        <h4 className="hero-preview-title" style={{ fontSize: '1.1rem' }}>
-                          {form.title || 'Banner Title'} {form.highlightedText && <span>{form.highlightedText}</span>}
-                        </h4>
+                        {(form.title || form.highlightedText) && (
+                          <h4 className="hero-preview-title" style={{ fontSize: '1.1rem' }}>
+                            {form.title} {form.highlightedText && <span>{form.highlightedText}</span>}
+                          </h4>
+                        )}
                         {form.description && <p className="hero-preview-desc" style={{ fontSize: '.75rem', marginBottom: '.5rem' }}>{form.description}</p>}
                       </div>
                     </div>
                   </div>
                 )}
 
-                {/* Section 1: Banner Details */}
+                {/* Section 1: Banner Image */}
+                <div className="bm-form-section">
+                  <h4 className="bm-form-section-title">Banner Image</h4>
+                  <div className="sc-field">
+                    <span className="sc-label">Banner Image * (Recommended 1920 × 720 px · Auto-fits all devices)</span>
+                    {form.desktopImage && (
+                      <div className="bm-drawer-img-preview">
+                        <img src={getUploadUrl(form.desktopImage)} alt="Banner preview" />
+                      </div>
+                    )}
+                    <div className="hero-input-upload-group">
+                      <input
+                        required
+                        className="sc-input"
+                        placeholder="Image URL or click Upload"
+                        value={form.desktopImage}
+                        onChange={(e) => setForm({ ...form, desktopImage: e.target.value, mobileImage: '' })}
+                      />
+                      <label className="sc-secondary-btn" style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                        {uploadingField === 'desktopImage' ? <Loader2 size={14} className="spin" /> : <Upload size={14} />}
+                        <span>{form.desktopImage ? 'Replace' : 'Upload'}</span>
+                        <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'desktopImage')} />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="sc-field">
+                    <label className="sc-label">Image Alt Text</label>
+                    <input
+                      className="sc-input"
+                      placeholder="Describe the image clearly"
+                      value={form.imageAlt || ''}
+                      onChange={(e) => setForm({ ...form, imageAlt: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Section 2: Banner Details */}
                 <div className="bm-form-section">
                   <h4 className="bm-form-section-title">Banner Details</h4>
                   <div className="sc-drawer-row-2">
@@ -859,11 +894,10 @@ export const HeroBannerManager: React.FC = () => {
                   </div>
                   <div className="sc-drawer-row-2">
                     <div className="sc-field">
-                      <label className="sc-label">Title *</label>
+                      <label className="sc-label">Title</label>
                       <input
-                        required
                         className="sc-input"
-                        placeholder="e.g. Better Farming"
+                        placeholder="e.g. Better Farming (optional)"
                         value={form.title}
                         onChange={(e) => setForm({ ...form, title: e.target.value })}
                       />
@@ -886,65 +920,6 @@ export const HeroBannerManager: React.FC = () => {
                       placeholder="Short banner summary (up to 140 characters)"
                       value={form.description || ''}
                       onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                {/* Section 2: Banner Images */}
-                <div className="bm-form-section">
-                  <h4 className="bm-form-section-title">Banner Images</h4>
-                  <div className="sc-field">
-                    <span className="sc-label">Desktop Image * (Recommended 1920 × 720 px)</span>
-                    {form.desktopImage && (
-                      <div className="bm-drawer-img-preview">
-                        <img src={getUploadUrl(form.desktopImage)} alt="Desktop preview" />
-                      </div>
-                    )}
-                    <div className="hero-input-upload-group">
-                      <input
-                        required
-                        className="sc-input"
-                        placeholder="Image URL or click Upload"
-                        value={form.desktopImage}
-                        onChange={(e) => setForm({ ...form, desktopImage: e.target.value })}
-                      />
-                      <label className="sc-secondary-btn" style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                        {uploadingField === 'desktopImage' ? <Loader2 size={14} className="spin" /> : <Upload size={14} />}
-                        <span>{form.desktopImage ? 'Replace' : 'Upload'}</span>
-                        <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'desktopImage')} />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="sc-field">
-                    <span className="sc-label">Mobile Image (Optional · 768 × 900 px)</span>
-                    {form.mobileImage && (
-                      <div className="bm-drawer-img-preview">
-                        <img src={getUploadUrl(form.mobileImage)} alt="Mobile preview" />
-                      </div>
-                    )}
-                    <div className="hero-input-upload-group">
-                      <input
-                        className="sc-input"
-                        placeholder="Portrait crop URL or click Upload"
-                        value={form.mobileImage || ''}
-                        onChange={(e) => setForm({ ...form, mobileImage: e.target.value })}
-                      />
-                      <label className="sc-secondary-btn" style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                        {uploadingField === 'mobileImage' ? <Loader2 size={14} className="spin" /> : <Upload size={14} />}
-                        <span>{form.mobileImage ? 'Replace' : 'Upload'}</span>
-                        <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], 'mobileImage')} />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="sc-field">
-                    <label className="sc-label">Image Alt Text</label>
-                    <input
-                      className="sc-input"
-                      placeholder="Describe the image clearly"
-                      value={form.imageAlt || ''}
-                      onChange={(e) => setForm({ ...form, imageAlt: e.target.value })}
                     />
                   </div>
                 </div>

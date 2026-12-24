@@ -186,7 +186,6 @@ export const ChatWidget: React.FC = () => {
           <div className="fb-chat-toggle-icon-wrap">
             <Bot size={20} className="fb-chat-ai-icon" />
           </div>
-          <span className="fb-chat-toggle-label">AI</span>
           <span className="fb-chat-pulse-indicator" />
         </button>
       )}

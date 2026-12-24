@@ -64,6 +64,7 @@ import { useCategories, useCategoryMutations } from '../hooks/useCategories';
 import { useSubcategories, useSubcategoryMutations } from '../hooks/useSubcategories';
 import { useUIStore } from '../store/uiStore';
 import { getUploadUrl } from '../utils/image';
+import { calculatePackUnitPrice, type PackUnitPriceInfo } from '../utils/packUnitPrice';
 import { uploadService } from '../services/upload.service';
 import './AdminPage.css';
 
@@ -614,6 +615,7 @@ export const AdminPage: React.FC = () => {
   // Product CMS Multi-Tab Form State
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
   const [cmsTab, setCmsTab] = useState<'basic' | 'media' | 'highlights' | 'steps' | 'dosage' | 'specs' | 'faqs'>('basic');
+  const [baseUnitRateInput, setBaseUnitRateInput] = useState('');
   const [cmsForm, setCmsForm] = useState<any>({
     title: '',
     slug: '',
@@ -6775,26 +6777,105 @@ export const AdminPage: React.FC = () => {
                         </button>
                       </div>
 
+                      {/* Quick Unit-Rate Calculator Bar */}
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          gap: '0.6rem',
+                          padding: '0.65rem 0.75rem',
+                          marginBottom: '0.75rem',
+                          background: '#FFFFFF',
+                          border: '1px solid #CBD5E1',
+                          borderRadius: '8px',
+                        }}
+                      >
+                        <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#0F4726' }}>
+                          Unit Rate Calculator (₹/L or ₹/kg):
+                        </div>
+                        <input
+                          type="number"
+                          min="1"
+                          step="any"
+                          value={baseUnitRateInput}
+                          onChange={(e) => setBaseUnitRateInput(e.target.value)}
+                          placeholder="e.g. 1480"
+                          className="admin-form-input"
+                          style={{ width: '130px', fontSize: '0.8rem', padding: '0.38rem 0.55rem' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const rate = Number(baseUnitRateInput);
+                            if (!Number.isFinite(rate) || rate <= 0) {
+                              showToast('Enter a valid base rate per Litre or Kg (e.g. 1480).');
+                              return;
+                            }
+                            const current = Array.isArray(cmsForm.variants) ? cmsForm.variants : [];
+                            let updatedCount = 0;
+                            const nextVariants = current.map((row: any) => {
+                              const parsed = calculatePackUnitPrice(row.label || '', 1);
+                              if (!parsed) return row;
+                              updatedCount += 1;
+                              const calcSell = Math.round(rate * parsed.totalBaseUnits);
+                              const existingMrp = Number(row.mrp) || 0;
+                              return {
+                                ...row,
+                                sellingPrice: calcSell,
+                                mrp: existingMrp >= calcSell ? existingMrp : Math.round(calcSell * 1.15),
+                              };
+                            });
+                            setCmsForm({ ...cmsForm, variants: nextVariants });
+                            showToast(
+                              updatedCount > 0
+                                ? `Calculated Sell Price for ${updatedCount} pack size(s) at ₹${rate}/unit.`
+                                : 'Enter valid pack sizes (e.g. 100 ML, 250ML x 2, 1L, 5L) first.'
+                            );
+                          }}
+                          className="admin-primary-btn"
+                          style={{ padding: '0.4rem 0.8rem', fontSize: '0.76rem' }}
+                        >
+                          Calculate Sell Prices
+                        </button>
+                        <span style={{ fontSize: '0.71rem', color: '#64748B' }}>
+                          Supports multipacks like <code>250ML x 2</code> or <code>1L x 2</code>.
+                        </span>
+                      </div>
+
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                         {/* Header row */}
-                        <div className="admin-cms-variant-labels" style={{ display: 'grid', gridTemplateColumns: '130px 110px 120px 95px 1fr 110px 34px', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, color: '#475569', padding: '0 0.25rem' }}>
+                        <div className="admin-cms-variant-labels" style={{ display: 'grid', gridTemplateColumns: '115px 95px 105px 80px 95px 1fr 105px 34px', gap: '0.5rem', fontSize: '0.75rem', fontWeight: 700, color: '#475569', padding: '0 0.25rem' }}>
                           <span>Pack Size *</span>
                           <span>MRP (₹) *</span>
                           <span>Sell Price (₹) *</span>
+                          <span>Unit Price</span>
                           <span>Stock *</span>
                           <span>SKU Code</span>
                           <span>Image</span>
                           <span></span>
                         </div>
 
-                        {(Array.isArray(cmsForm.variants) && cmsForm.variants.length > 0 ? cmsForm.variants : [
-                          { label: '', mrp: '', sellingPrice: '', stock: '', sku: '' }
-                        ]).map((v: any, idx: number) => {
-                          const mrpNum = Number(v.mrp) || 0;
-                          const sellNum = Number(v.sellingPrice) || 0;
-                          const disc = mrpNum > sellNum && sellNum > 0 ? Math.round(((mrpNum - sellNum) / mrpNum) * 100) : 0;
-                          return (
-                            <div key={idx} className="admin-cms-variant-row" style={{ display: 'grid', gridTemplateColumns: '130px 110px 120px 95px 1fr 110px 34px', gap: '0.5rem', alignItems: 'center' }}>
+                        {(() => {
+                          const variantRows = Array.isArray(cmsForm.variants) && cmsForm.variants.length > 0 ? cmsForm.variants : [
+                            { label: '', mrp: '', sellingPrice: '', stock: '', sku: '' }
+                          ];
+                          const unitInfos: Array<PackUnitPriceInfo | null> = variantRows.map((row: any) =>
+                            calculatePackUnitPrice(row.label || '', Number(row.sellingPrice) || 0)
+                          );
+                          const validPrices = unitInfos
+                            .filter((u): u is PackUnitPriceInfo => Boolean(u))
+                            .map((u) => u.unitPrice);
+                          const lowestUnitPrice = validPrices.length > 1 ? Math.min(...validPrices) : null;
+
+                          return variantRows.map((v: any, idx: number) => {
+                            const mrpNum = Number(v.mrp) || 0;
+                            const sellNum = Number(v.sellingPrice) || 0;
+                            const disc = mrpNum > sellNum && sellNum > 0 ? Math.round(((mrpNum - sellNum) / mrpNum) * 100) : 0;
+                            const unitInfo = unitInfos[idx];
+                            const isBestUnit = Boolean(unitInfo && lowestUnitPrice !== null && Math.abs(unitInfo.unitPrice - lowestUnitPrice) < 0.001);
+                            return (
+                            <div key={idx} className="admin-cms-variant-row" style={{ display: 'grid', gridTemplateColumns: '115px 95px 105px 80px 95px 1fr 105px 34px', gap: '0.5rem', alignItems: 'center' }}>
                               <input
                                 required
                                 value={v.label || ''}
@@ -6842,6 +6923,28 @@ export const AdminPage: React.FC = () => {
                                   <span style={{ position: 'absolute', right: '4px', top: '-7px', fontSize: '0.65rem', background: '#DC2626', color: '#FFF', padding: '1px 4px', borderRadius: '4px', fontWeight: 700 }}>
                                     {disc}%
                                   </span>
+                                )}
+                              </div>
+                              <div
+                                title={isBestUnit ? 'Best unit price' : 'Auto-calculated unit price'}
+                                style={{
+                                  fontSize: '0.74rem',
+                                  fontWeight: 700,
+                                  color: isBestUnit ? '#15803D' : unitInfo?.formatted ? '#334155' : '#94A3B8',
+                                  background: isBestUnit ? '#DCFCE7' : '#FFFFFF',
+                                  border: `1px solid ${isBestUnit ? '#86EFAC' : '#E2E8F0'}`,
+                                  borderRadius: '6px',
+                                  padding: '0.3rem 0.35rem',
+                                  textAlign: 'center',
+                                  whiteSpace: 'nowrap',
+                                  lineHeight: 1.2,
+                                }}
+                              >
+                                <div>{unitInfo?.formatted ? `${isBestUnit ? '↓ ' : ''}${unitInfo.formatted}` : '—'}</div>
+                                {unitInfo && (
+                                  <div style={{ fontSize: '0.62rem', fontWeight: 600, color: '#64748B' }}>
+                                    {unitInfo.breakdown}
+                                  </div>
                                 )}
                               </div>
                               <input
@@ -6896,7 +6999,8 @@ export const AdminPage: React.FC = () => {
                               </button>
                             </div>
                           );
-                        })}
+                        });
+                        })()}
                       </div>
                     </div>
 

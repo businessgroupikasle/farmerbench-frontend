@@ -1640,3 +1640,31 @@
 @media (max-width: 980px) {
   .services-hero-wrap { margin-top: 62px; }
 }
+
+@media (max-width: 768px) {
+  .services-farm-visit-section {
+    padding: 1rem 0.75rem 1.25rem;
+  }
+
+  .services-catalog-section {
+    padding: 2rem 0.75rem;
+  }
+
+  .services-workflow-section {
+    padding: 1.5rem 0.75rem 2.25rem;
+  }
+
+  .services-workflow-section .services-section-header {
+    margin-bottom: 1.5rem;
+  }
+
+  .services-workflow-grid {
+    margin-top: 1.25rem;
+    gap: 1rem;
+  }
+}
+
+.main-content:has(.services-compact-banner-section),
+.main-content:has(.services-page-layout) {
+  padding-bottom: 0 !important;
+}

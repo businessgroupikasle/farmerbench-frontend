@@ -2563,7 +2563,8 @@
     font-size: 0.62rem;
   }
   .agriflow-product-name {
-    min-height: 2.5em;
+    min-height: 0;
+    margin: 0 0 4px;
     font-size: 12px;
     line-height: 1.3;
   }
@@ -3142,14 +3143,16 @@
   }
 
   .agriflow-our-products-section .agriflow-product-name {
-    min-height: 2.6em;
+    min-height: 0;
+    margin: 0 0 4px;
     font-size: 0.68rem;
+    font-weight: 700;
     line-height: 1.3;
   }
 
   .agriflow-our-products-section .agriflow-product-price {
     gap: 5px;
-    padding-top: 7px;
+    padding-top: 5px;
   }
   .agriflow-our-products-section .agriflow-product-price strong {
     font-size: 0.82rem;
@@ -3162,6 +3165,10 @@
 /* Keep below-fold space stable while priority hero media loads. */
 .home-deferred-content.is-pending {
   min-height: 120vh;
+}
+
+.agriflow-hero--image-only::after {
+  display: none !important;
 }
 
 /* Hero artwork is 3:1 with the farmer and products on the right; on narrower

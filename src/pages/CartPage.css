@@ -1181,6 +1181,16 @@
     grid-area: auto;
     grid-column: 1;
     grid-row: 1;
+    width: 100%;
+    max-width: 132px;
+    height: 118px;
+    margin: 0.25rem auto 0.5rem;
+    padding: 0.35rem;
+    object-fit: contain;
+    background: #ffffff;
+    border-radius: 10px;
+    justify-self: center;
+    align-self: center;
   }
   .cart-product-details {
     grid-area: auto;

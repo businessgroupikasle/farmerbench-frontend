@@ -882,7 +882,7 @@
 .fb-card-title {
   font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
   font-size: 0.975rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.35;
   color: #17251e;
   margin: 0 0 0.45rem 0;
@@ -898,6 +898,7 @@
   position: relative;
   z-index: 2;
   color: inherit;
+  font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;
   transition: color 0.15s ease;
@@ -1699,6 +1700,7 @@
   .fb-products-page .fb-card-title,
   .fb-products-page .fb-card-title a {
     font-size: 14px !important;
+    font-weight: 700;
     line-height: 1.15;
   }
   .fb-products-page .fb-card-title {
