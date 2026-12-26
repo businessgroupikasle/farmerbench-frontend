@@ -161,11 +161,11 @@ export const Footer: React.FC = () => {
             <ul className="AgriEra-contact-list">
               <li className="AgriEra-contact-item">
                 <Phone size={15} className="AgriEra-contact-icon" />
-                <a href="tel:+919360763060">+91 93607 63060</a>
+                <a href="tel:+919363515065">+91 93635 15065</a>
               </li>
               <li className="AgriEra-contact-item">
                 <Mail size={15} className="AgriEra-contact-icon" />
-                <a href="mailto:support@AgriEra.in">support@AgriEra.in</a>
+                <a href="mailto:support@agriEra.in">support@agriEra.in</a>
               </li>
               <li className="AgriEra-contact-item">
                 <MapPin size={16} className="AgriEra-contact-icon" />
