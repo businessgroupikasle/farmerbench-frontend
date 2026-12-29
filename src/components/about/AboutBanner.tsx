@@ -10,8 +10,8 @@ export const AboutBanner: React.FC = () => {
         <div className="about-banner-left">
           <div className="about-banner-bar" />
           <h2 className="about-banner-title">
-            Cultivating healthy food for<br className="about-banner-br" />
-            you and your family.
+            Cultivating Healthy Food for<br className="about-banner-br" />
+            You and Your Family.
           </h2>
         </div>
 

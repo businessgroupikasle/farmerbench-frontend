@@ -836,10 +836,10 @@ export const ProductDetailPage: React.FC = () => {
                           </span>
                         )}
                         <small className="pdp-pack-card-meta">{variant.stock > 0 ? `${variant.stock} available` : 'Out of stock'}</small>
-                        <span className="pdp-pack-card-price">Rs. {variant.sellingPrice.toLocaleString('en-IN')}</span>
+                        <span className="pdp-pack-card-price">₹{variant.sellingPrice.toLocaleString('en-IN')}</span>
                         {variantSavings > 0 && (
                           <span className="pdp-pack-card-saving">
-                            Save Rs. {variantSavings.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                            Save ₹{variantSavings.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                           </span>
                         )}
                       </button>
@@ -1308,7 +1308,7 @@ export const ProductDetailPage: React.FC = () => {
                   <tr style={{ borderBottom: '2px solid #e2e8f0' }}>
                     <th>Crop</th>
                     <th>Target</th>
-                    <th>Dosage (ml/acre)</th>
+                    <th>Dosage</th>
                     <th>Water Volume (L/acre)</th>
                     <th>Waiting Period (days)</th>
                   </tr>
@@ -1318,7 +1318,7 @@ export const ProductDetailPage: React.FC = () => {
                     <tr key={idx}>
                       <td data-label="Crop">{row.crop || '—'}</td>
                       <td data-label="Target">{row.target || '—'}</td>
-                      <td data-label="Dosage (ml/acre)">{row.dosage || row.foliarSpray || '—'}</td>
+                      <td data-label="Dosage">{row.dosage || row.foliarSpray || '—'}</td>
                       <td data-label="Water Volume (L/acre)">{row.waterVolume || row.dripIrrigation || '—'}</td>
                       <td data-label="Waiting Period (days)">{row.waitingPeriod || '—'}</td>
                     </tr>

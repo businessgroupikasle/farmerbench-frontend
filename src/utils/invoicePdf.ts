@@ -114,7 +114,7 @@ export function downloadOrderInvoicePdf(order: Order | any): void {
   push('Total Payable:', 360, y, 12, true);
   push(`INR ${total.toFixed(2)}`, 480, y, 12, true);
 
-  push('Thank you for farming with AgriEra! Support: +91 93607 63060', 45, 70, 9);
+  push('Thank you for farming with AgriEra! Support: +91 93635 15065', 45, 70, 9);
 
   const streamOps = [
     '0.9 0.9 0.9 RG 45 735 m 550 735 l S',

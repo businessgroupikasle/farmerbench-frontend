@@ -55,7 +55,7 @@ export const ReturnPolicyPage: React.FC = () => {
           <RefreshCcw size={28} aria-hidden="true" />
           <h2>Start a return request</h2>
           <p>Contact support with your order number, reason for return, and clear supporting photos.</p>
-          <div><a href="mailto:support@AgriEra.in"><Mail size={16} /> support@AgriEra.in</a><span><MapPin size={16} /> Coimbatore, Tamil Nadu, India</span></div>
+          <div><a href="mailto:support@agriera.in"><Mail size={16} /> support@agriera.in</a><span><MapPin size={16} /> Coimbatore, Tamil Nadu, India</span></div>
           <Link to="/contact">Contact Return Support</Link>
         </section>
       </div>

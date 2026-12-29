@@ -1315,12 +1315,12 @@ export const CropDoctorPage: React.FC = () => {
                 <PhoneCall size={18} style={{ color: '#16A34A' }} />
                 <h4 className="crop-doctor-sidebar-title">Need Immediate Help?</h4>
               </div>
-              <a href="tel:+919360763060" className="crop-doctor-contact-btn">
+              <a href="tel:+919363515065" className="crop-doctor-contact-btn">
                 <Phone size={17} style={{ color: '#0F4726' }} />
-                <span>+91 93607 63060</span>
+                <span>+91 93635 15065</span>
               </a>
               <a
-                href="https://wa.me/919360763060?text=Hello%20AgriEra%20Crop%20Doctor,%20I%20need%20urgent%20help%20with%20my%20crop."
+                href="https://wa.me/919363515065?text=Hello%20AgriEra%20Crop%20Doctor,%20I%20need%20urgent%20help%20with%20my%20crop."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="crop-doctor-contact-btn whatsapp"

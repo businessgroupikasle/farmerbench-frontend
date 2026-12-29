@@ -165,7 +165,7 @@ export const Footer: React.FC = () => {
               </li>
               <li className="AgriEra-contact-item">
                 <Mail size={15} className="AgriEra-contact-icon" />
-                <a href="mailto:support@agriEra.in">support@agriEra.in</a>
+                <a href="mailto:support@agriera.in">support@agriera.in</a>
               </li>
               <li className="AgriEra-contact-item">
                 <MapPin size={16} className="AgriEra-contact-icon" />

@@ -45,12 +45,12 @@ export const ServicesCTA: React.FC<ServicesCTAProps> = ({
           </button>
 
           <a
-            href="tel:+919360763060"
+            href="tel:+919363515065"
             className="services-compact-btn-secondary"
             id="compact-cta-call-btn"
           >
             <PhoneCall size={17} />
-            <span>+91 93607 63060</span>
+            <span>+91 93635 15065</span>
           </a>
         </div>
       </div>

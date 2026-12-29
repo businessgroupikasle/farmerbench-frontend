@@ -6,7 +6,6 @@ import {
   Send,
   Lock,
   Phone,
-  MessageSquare,
   Mail,
   MapPin,
   Clock,
@@ -303,7 +302,7 @@ export const ContactPage: React.FC = () => {
                 </div>
                 <div>
                   <p className="contact-info-heading">Call Us</p>
-                  <a href="tel:+919360763060" className="contact-info-value">+91 93607 63060</a>
+                  <a href="tel:+919363515065" className="contact-info-value">+91 93635 15065</a>
                   <p className="contact-info-subtext">Mon - Sat (9:00 AM - 6:00 PM)</p>
                 </div>
               </div>
@@ -311,11 +310,11 @@ export const ContactPage: React.FC = () => {
               {/* WhatsApp Support */}
               <div className="contact-info-item">
                 <div className="contact-info-icon-box">
-                  <MessageSquare size={20} />
+                  <WhatsAppIcon size={20} />
                 </div>
                 <div>
                   <p className="contact-info-heading">WhatsApp Support</p>
-                  <a href={OFFICIAL_SOCIAL_LINKS.whatsapp || AGRIERA_WHATSAPP_CHAT_URL} target="_blank" rel="noreferrer" className="contact-info-value">+91 93607 63060</a>
+                  <a href={OFFICIAL_SOCIAL_LINKS.whatsapp || AGRIERA_WHATSAPP_CHAT_URL} target="_blank" rel="noreferrer" className="contact-info-value">+91 93635 15065</a>
                   <p className="contact-info-subtext">Chat with us on WhatsApp</p>
                 </div>
               </div>
@@ -327,7 +326,7 @@ export const ContactPage: React.FC = () => {
                 </div>
                 <div>
                   <p className="contact-info-heading">Email Us</p>
-                  <a href="mailto:support@AgriEra.in" className="contact-info-value">support@AgriEra.in</a>
+                  <a href="mailto:support@agriera.in" className="contact-info-value">support@agriera.in</a>
                   <p className="contact-info-subtext">We reply within 24 hours</p>
                 </div>
               </div>

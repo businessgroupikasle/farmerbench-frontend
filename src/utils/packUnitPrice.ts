@@ -56,13 +56,13 @@ export function calculatePackUnitPrice(label: string, sellingPrice: number): Pac
 
   if (baseUnits <= 0) return null;
 
-  // Format total display title (e.g. 250ML x 2 -> "500 ML", 250ML x 6 -> "1.5 L")
+  // Format total display title (e.g. 5L -> "5 Litres", 1L -> "1 Litre", 250ML x 2 -> "500 ML")
   let displayTitle = label.trim();
   if (unitSuffix === 'L') {
     displayTitle =
       baseUnits < 1
         ? `${formatCleanNumber(baseUnits * 1000)} ML`
-        : `${formatCleanNumber(baseUnits)} L`;
+        : `${formatCleanNumber(baseUnits)} ${baseUnits === 1 ? 'Litre' : 'Litres'}`;
   } else {
     displayTitle =
       baseUnits < 1
@@ -70,11 +70,12 @@ export function calculatePackUnitPrice(label: string, sellingPrice: number): Pac
         : `${formatCleanNumber(baseUnits)} KG`;
   }
 
-  const breakdown = `${formatCleanNumber(rawValue)}${shortUnit} x ${multiplier}`;
+  const breakdown = `${formatCleanNumber(rawValue)}${shortUnit} × ${multiplier}`;
 
   const validPrice = Number.isFinite(sellingPrice) && sellingPrice > 0;
   const unitPrice = validPrice ? sellingPrice / baseUnits : 0;
-  const formatted = validPrice ? `₹${formatCleanNumber(unitPrice)}/${unitSuffix}` : '';
+  const unitLabel = unitSuffix === 'L' ? 'Litre' : 'kg';
+  const formatted = validPrice ? `₹${formatCleanNumber(unitPrice)}/${unitLabel}` : '';
 
   return {
     displayTitle,

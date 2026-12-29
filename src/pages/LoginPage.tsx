@@ -35,7 +35,7 @@ import {
 import slideImg1 from '../assets/services-hero-banner.jpg';
 import slideImg2 from '../assets/sustainable-farm.jpg';
 import slideImg3 from '../assets/farm-visit-inspection.jpg';
-import farmerLogo from '../assets/AgriEra-logo.png';
+import farmerLogo from '../assets/AgriEra-logo-optimized1.png';
 
 import './LoginPage.css';
 
@@ -774,7 +774,7 @@ export const LoginPage: React.FC = () => {
               <img
                 src={farmerLogo}
                 alt="AgriEra Logo"
-                style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'contain', margin: '0 auto 0.4rem', display: 'block' }}
+                style={{ width: '58px', height: '58px', borderRadius: '50%', objectFit: 'contain', backgroundColor: '#FFFFFF', padding: '2px', margin: '0 auto 0.4rem', display: 'block' }}
               />
               <h2 className="auth-brand-name">AgriEra</h2>
               <p className="auth-brand-tagline">Grow Better, Live Better</p>
@@ -1436,7 +1436,7 @@ export const LoginPage: React.FC = () => {
                               Terms of Service
                             </Link>{' '}
                             &amp;{' '}
-                            <Link to="/privacy-policy" style={{ color: '#15803D', fontWeight: 700, textDecoration: 'underline' }}>
+                            <Link to="/privacy" style={{ color: '#15803D', fontWeight: 700, textDecoration: 'underline' }}>
                               Privacy Policy
                             </Link>
                           </span>

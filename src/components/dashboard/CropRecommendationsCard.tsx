@@ -56,7 +56,16 @@ export const CropRecommendationsCard: React.FC<CropRecommendationsCardProps> = (
                   </div>
                 )}
                 <span className="fb-recom-item-title">{item.title}</span>
-                <span className="fb-recom-item-price">₹{Number(item.price).toFixed(2)}</span>
+                {item.discountPrice != null && Number(item.discountPrice) > 0 && Number(item.discountPrice) < Number(item.price) ? (
+                  <span className="fb-recom-item-price" style={{ display: 'inline-flex', alignItems: 'baseline', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <span>₹{Number(item.discountPrice).toFixed(2)}</span>
+                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', textDecoration: 'line-through', fontWeight: 500 }}>
+                      ₹{Number(item.price).toFixed(2)}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="fb-recom-item-price">₹{Number(item.price).toFixed(2)}</span>
+                )}
               </div>
             ))}
           </div>

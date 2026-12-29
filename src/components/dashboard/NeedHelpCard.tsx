@@ -1,5 +1,6 @@
 import React from 'react';
-import { Headset, Phone, MessageSquare } from 'lucide-react';
+import { Headset, Phone } from 'lucide-react';
+import { WhatsAppIcon } from '../common/WhatsAppIcon';
 
 interface NeedHelpCardProps {
   onContactSupport: () => void;
@@ -24,12 +25,14 @@ export const NeedHelpCard: React.FC<NeedHelpCardProps> = ({ onContactSupport }) 
         </div>
 
         <a
-          href="https://wa.me/9193635 15065"
+          href="https://wa.me/919363515065"
           target="_blank"
           rel="noopener noreferrer"
           className="fb-whatsapp-link"
         >
-          <MessageSquare size={15} color="#16a34a" />
+          <span style={{ color: '#16a34a', display: 'inline-flex', alignItems: 'center' }}>
+            <WhatsAppIcon size={16} />
+          </span>
           <span>Chat on WhatsApp</span>
         </a>
       </div>

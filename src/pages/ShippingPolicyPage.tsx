@@ -57,7 +57,7 @@ export const ShippingPolicyPage: React.FC = () => {
           <PackageCheck size={28} aria-hidden="true" />
           <h2>Need help with a delivery?</h2>
           <p>Have your order number ready and contact our support team.</p>
-          <div><a href="mailto:support@AgriEra.in"><Mail size={16} /> support@AgriEra.in</a><span><MapPin size={16} /> Coimbatore, Tamil Nadu, India</span></div>
+          <div><a href="mailto:support@agriera.in"><Mail size={16} /> support@agriera.in</a><span><MapPin size={16} /> Coimbatore, Tamil Nadu, India</span></div>
           <Link to="/contact">Contact Shipping Support</Link>
         </section>
       </div>

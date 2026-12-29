@@ -78,7 +78,7 @@ export const FaqPage: React.FC = () => {
             <h2>Still have questions?</h2>
             <p>Our support team is ready to help with products, orders, or agricultural services.</p>
             <Link to="/contact">Contact Support</Link>
-            <a href="mailto:support@AgriEra.in"><Mail size={15} /> support@AgriEra.in</a>
+            <a href="mailto:support@agriera.in"><Mail size={15} /> support@agriera.in</a>
           </aside>
         </div>
       </div>

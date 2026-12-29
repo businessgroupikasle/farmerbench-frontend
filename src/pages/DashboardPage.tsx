@@ -95,9 +95,7 @@ export const DashboardPage: React.FC = () => {
 
   useEffect(() => {
     const tab = searchParams.get('tab');
-    if (tab) {
-      setActiveTab(tab);
-    }
+    setActiveTab(tab || 'dashboard');
   }, [searchParams]);
 
   useEffect(() => {
@@ -310,7 +308,7 @@ export const DashboardPage: React.FC = () => {
 
                   <NeedHelpCard
                     onContactSupport={() => {
-                      window.open('https://wa.me/919360763060', '_blank');
+                      window.open('https://wa.me/919363515065', '_blank');
                     }}
                   />
                 </div>
@@ -568,10 +566,15 @@ export const DashboardPage: React.FC = () => {
 
               <ReviewsFeedbackCard
                 orders={orders}
+                showViewAllLink={false}
                 onViewAllReviews={() => {}}
                 onEditReview={() => handleOpenReviewModal()}
                 onWriteReview={(item) => handleOpenReviewModal(item?.title)}
               />
+
+              <div style={{ marginTop: '1rem', padding: '1rem', borderRadius: '10px', background: '#f8fafc', border: '1px dashed #cbd5e1', textAlign: 'center', color: 'var(--fb-text-muted)', fontSize: '0.85rem' }}>
+                No submitted product reviews found yet. Use <strong>Write New Review</strong> above to share your field experience.
+              </div>
             </div>
           )}
           {activeTab === 'service-requests' && (

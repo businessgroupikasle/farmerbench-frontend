@@ -52,7 +52,7 @@ export const TermsPage: React.FC = () => (
         <section className="terms-contact">
           <h2>Questions about these terms?</h2>
           <p>Contact our support team and we’ll be happy to help.</p>
-          <div><a href="mailto:support@AgriEra.in"><Mail size={16} /> support@AgriEra.in</a><span><MapPin size={16} /> Coimbatore, Tamil Nadu, India</span></div>
+          <div><a href="mailto:support@agriera.in"><Mail size={16} /> support@agriera.in</a><span><MapPin size={16} /> Coimbatore, Tamil Nadu, India</span></div>
           <Link to="/contact">Contact Us</Link>
         </section>
       </div>

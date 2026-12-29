@@ -22,7 +22,7 @@ const officialUrl = (value?: string): string | null => {
 };
 
 /** Chat link for the WhatsApp support number published on the Contact page and footer. */
-export const AGRIERA_WHATSAPP_CHAT_URL = 'https://wa.me/919360763060';
+export const AGRIERA_WHATSAPP_CHAT_URL = 'https://wa.me/919363515065';
 export const AGRIERA_INSTAGRAM_URL = 'https://www.instagram.com/_agriera_/';
 export const AGRIERA_FACEBOOK_URL = 'https://www.facebook.com/p/AgriEra-61550728094643/';
 

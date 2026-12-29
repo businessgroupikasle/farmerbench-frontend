@@ -4,6 +4,7 @@ import { Order, Product } from '@formerbench/shared';
 
 interface ReviewsFeedbackCardProps {
   orders?: Order[];
+  showViewAllLink?: boolean;
   onViewAllReviews: () => void;
   onEditReview?: (reviewId: string) => void;
   onWriteReview: (product?: Product | any) => void;
@@ -11,6 +12,7 @@ interface ReviewsFeedbackCardProps {
 
 export const ReviewsFeedbackCard: React.FC<ReviewsFeedbackCardProps> = ({
   orders = [],
+  showViewAllLink = true,
   onViewAllReviews,
   onWriteReview,
 }) => {
@@ -22,15 +24,16 @@ export const ReviewsFeedbackCard: React.FC<ReviewsFeedbackCardProps> = ({
     <div className="fb-card">
       <div className="fb-card-header">
         <h3 className="fb-card-title">Your Reviews & Feedback</h3>
-        <a
-          className="fb-card-link"
-          onClick={(e) => {
-            e.preventDefault();
-            onViewAllReviews();
-          }}
-        >
-          View All Reviews <ArrowRight size={14} />
-        </a>
+        {showViewAllLink && (
+          <button
+            type="button"
+            className="fb-card-link"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+            onClick={onViewAllReviews}
+          >
+            View All Reviews <ArrowRight size={14} />
+          </button>
+        )}
       </div>
 
       <div className="fb-reviews-stack">

@@ -165,7 +165,7 @@ export const RouteSEO: React.FC = () => {
         logo: `${SITE_ORIGIN}/favicon.png`,
         contactPoint: {
           '@type': 'ContactPoint',
-          telephone: '+91-93607-63060',
+          telephone: '+91-93635-15065',
           contactType: 'customer service',
           areaServed: 'IN',
         },

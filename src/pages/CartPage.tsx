@@ -693,7 +693,7 @@ export const CartPage: React.FC = () => {
               </div>
               <div className="cart-trust-item">
                 <Headphones size={16} className="cart-trust-icon" />
-                <span>Free Agronomist Advisory: +91 93607 63060</span>
+                <span>Free Agronomist Advisory: +91 93635 15065</span>
               </div>
             </div>
           </div>

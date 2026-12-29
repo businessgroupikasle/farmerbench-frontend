@@ -3007,9 +3007,24 @@
   }
 }
 
-.pdp-pack-card-label { font: inherit; }
+.pdp-pack-card-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+.pdp-pack-card-price {
+  display: block;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.pdp-pack-btn.active .pdp-pack-card-price {
+  color: #15803d;
+}
 .pdp-pack-card-meta,
-.pdp-pack-card-price,
 .pdp-pack-card-saving { display: none; }
 
 @media (max-width: 640px) {
@@ -3027,7 +3042,7 @@
   }
   .pdp-pack-card-label {
     display: block; max-width: 100%; overflow: hidden; font-size: 13px; font-weight: 900;
-    line-height: 1.1; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap;
+    line-height: 1.1; text-overflow: ellipsis; white-space: nowrap;
   }
   .pdp-pack-card-meta {
     display: block; max-width: 100%; overflow: hidden; color: #62776a;
@@ -3050,8 +3065,8 @@
     color: #d9fbe3;
   }
   .pdp-pack-card-price {
-    display: block; width: 100%; padding: 5px 3px; border-radius: 5px;
-    background: #69e995; color: #063f1c; font-size: 10px; font-weight: 900; line-height: 1;
+    display: block; width: 100%; padding: 5px 4px; border-radius: 5px;
+    background: #69e995; color: #063f1c; font-size: 13px; font-weight: 900; line-height: 1.1;
   }
   .pdp-pack-card-saving {
     display: block;

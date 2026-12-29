@@ -23,7 +23,7 @@ import {
   House,
   LayoutGrid,
 } from 'lucide-react';
-import farmerLogo from '../../assets/AgriEra-logo-mark.png';
+import farmerLogo from '../../assets/AgriEra-logo-optimized1.png';
 import { LogoutModal } from './LogoutModal';
 import { LanguageSelector } from './LanguageSelector';
 import './Navbar.css';
@@ -66,19 +66,12 @@ export const Navbar: React.FC = () => {
       <header className="agriflow-header">
         <div className="container agriflow-nav-container">
           {/* Brand Logo - AgriEra */}
-          <Link to="/" className="agriflow-brand" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', textDecoration: 'none', flexShrink: 0, whiteSpace: 'nowrap' }}>
+          <Link to="/" className="agriflow-brand" aria-label="AgriEra Home" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
             <img
               src={farmerLogo}
-              alt="AgriEra Logo"
+              alt="AgriEra"
               className="agriflow-brand-logo"
             />
-            <span
-              className="agriflow-brand-text notranslate"
-              translate="no"
-              style={{ fontSize: '1.45rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#165B33', whiteSpace: 'nowrap', flexShrink: 0 }}
-            >
-              AgriEra
-            </span>
           </Link>
 
           {/* Desktop Navigation & Actions */}
