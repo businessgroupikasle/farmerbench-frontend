@@ -3171,6 +3171,28 @@
   display: none !important;
 }
 
+.agriflow-hero.agriflow-hero--image-only {
+  min-height: 0;
+  height: auto;
+  width: 100%;
+  background-attachment: scroll;
+}
+
+.agriflow-hero.agriflow-hero--image-only .agriflow-hero-media {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+}
+
+.agriflow-hero.agriflow-hero--image-only .agriflow-hero-media img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  object-position: center center;
+}
+
 /* Hero artwork is 3:1 with the farmer and products on the right; on narrower
    screens "cover" crops the sides, so anchor the crop to the right to keep them in view */
 @media (max-width: 1279px) {
